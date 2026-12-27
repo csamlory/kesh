@@ -7,6 +7,7 @@ const ICON = {
   wallet:'M4 7a2 2 0 0 1 2-2h11v4M4 7v10a2 2 0 0 0 2 2h14V9H6a2 2 0 0 1-2-2zM16 14h.01', user:'M12 4a4 4 0 1 0 0 8 4 4 0 1 0 0-8zM4 21c1-4 4-6 8-6s7 2 8 6',
   eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6z', lock:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4'
 };
+const logo = (n) => `<svg viewBox="0 0 512 512" role="img" aria-label="Kesh logo" style="width:${n}px;height:${n}px;stroke:none;flex-shrink:0"><rect width="512" height="512" rx="128" fill="#6A3DF0"/><g fill="none" stroke="#fff" stroke-width="68" stroke-linecap="round"><path d="M166 154V358M338 156L238 256"/><path stroke="#C9B6FF" d="M238 256L338 356"/></g><circle cx="370" cy="256" r="32" fill="#fff"/></svg>`;
 const CATS = { out: ['Food', 'Transport', 'Bills', 'Shopping', 'Fun', 'Other'], in: ['Salary', 'Gift', 'Other'] };
 const fresh = () => ({ ready: false, pin: '', hide: false, seq: 1, pockets: [], txs: [], goals: [], debts: [] });
 
@@ -59,7 +60,7 @@ const txRow = (t) => `<button class="row" data-a="editTx" data-v="${t.id}"><span
   <span class="grow"><b>${esc(t.title)}</b><br><span class="muted">${day(t.at)} · ${esc((pocket(t.pid) || {}).name || '')}</span></span><b>${signed(t.v)}</b></button>`;
 
 const SCREENS = {
-  welcome: () => ['Set up your cash', `<div class="total"><div>Kesh</div><p class="muted">Enter the cash you have today.</p></div>
+  welcome: () => ['Set up your cash', `<div class="total">${logo(104)}<div>Kesh</div><p class="muted">Enter the cash you have today.</p></div>
     ${field('wallet', 'In my wallet (DA)', true)}${field('house', 'At home (DA)', true)}
     <button class="btn" data-a="start">Get started</button><button class="ghost" data-a="go" data-v="backup">Restore a backup</button>`],
   home: () => {
@@ -127,7 +128,7 @@ const SCREENS = {
 function render() {
   const app = document.getElementById('app');
   if (locked) {
-    app.innerHTML = `<main style="justify-content:center;align-items:center"><b style="font-size:24px">Enter PIN</b><div style="font-size:28px;letter-spacing:12px">${'●'.repeat(typed.length)}${'○'.repeat(4 - typed.length)}</div>
+    app.innerHTML = `<main style="justify-content:center;align-items:center">${logo(72)}<b style="font-size:24px">Enter PIN</b><div style="font-size:28px;letter-spacing:12px">${'●'.repeat(typed.length)}${'○'.repeat(4 - typed.length)}</div>
       <div class="keys">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map((k) => k === '' ? '<span></span>' : `<button data-a="key" data-v="${k}">${k}</button>`).join('')}</div></main>`;
     return;
   }
@@ -135,7 +136,7 @@ function render() {
   const [title, body] = SCREENS[V.screen]();
   const nav = D.ready ? `<nav>${[['home', 'home', 'Home'], ['count', 'cash', 'Count'], ['spend', 'plus', 'Add'], ['goals', 'target', 'Goals'], ['stats', 'chart', 'Insights']]
     .map(([s, i, l]) => `<button class="${V.screen === s ? 'on' : ''}" data-a="go" data-v="${s}">${svg(i)}${l}</button>`).join('')}</nav>` : '';
-  app.innerHTML = `<header><div><b>Kesh</b><small>${esc(title)}</small></div><span class="sp"></span>${D.ready ? `<button class="ib" aria-label="Hide or show amounts" data-a="hide">${svg('eye')}</button><button class="ib" aria-label="Security and backup" data-a="go" data-v="settings">${svg('lock')}</button>` : ''}</header>
+  app.innerHTML = `<header>${logo(40)}<div><b>Kesh</b><small>${esc(title)}</small></div><span class="sp"></span>${D.ready ? `<button class="ib" aria-label="Hide or show amounts" data-a="hide">${svg('eye')}</button><button class="ib" aria-label="Security and backup" data-a="go" data-v="settings">${svg('lock')}</button>` : ''}</header>
     <main>${body}</main>${nav}${party ? `<div class="over">${Array.from({ length: 36 }, (_, i) => `<span class="conf" style="left:${i * 37 % 100}%;background:${['#fff','#8F66FF','#C3AEFF','#FF9DE2'][i % 4]};animation-delay:${i % 9 * .15}s"></span>`).join('')}
     <div class="party"><b style="font-size:26px">Goal reached!</b><span>You saved the full amount for <b>${esc(D.goals.find((g) => g.id === party).name)}</b>.</span><button class="btn" data-a="removeDone">Done, remove goal</button><button class="ghost" data-a="keepDone">Keep it in the list</button></div></div>` : ''}`;
   app.dataset.screen = V.screen;
