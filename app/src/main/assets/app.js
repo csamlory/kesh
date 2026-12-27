@@ -19,7 +19,7 @@ const fresh = () => ({ ready: false, pin: '', hide: false, seq: 1, pockets: [], 
 
 let D = load();
 let V = { screen: D.ready ? 'home' : 'welcome' };
-let locked = !!D.pin, typed = '', party = '', armed = '', qty = {};
+let locked = !!D.pin, typed = '', party = '', armed = '', qty = {}, enteredAt = 0;
 
 function load() {
   try { const d = JSON.parse(localStorage.getItem(KEY)); if (valid(d)) return d; } catch (e) {}
@@ -99,23 +99,24 @@ const SCREENS = {
       <button class="step" aria-label="Add one" data-a="qty" data-v="${n}" data-d="1">+</button></div>`).join('')}
     <button class="btn" data-a="applyCount">Update ${esc(pocket(V.pid).name)} balance</button>`];
   },
-  debts: () => ['Debts', `<div class="two"><div class="white">Owed to me<br><b>${money(D.debts.filter((d) => d.v > 0).reduce((a, d) => a + d.v, 0))}</b></div>
+  debts: () => ['Debts', `<button class="btn" data-a="go" data-v="debtform">${svg('plus')} New debt</button><div class="two"><div class="white">Owed to me<br><b>${money(D.debts.filter((d) => d.v > 0).reduce((a, d) => a + d.v, 0))}</b></div>
     <div class="purple">I owe<br><b>${money(-D.debts.filter((d) => d.v < 0).reduce((a, d) => a + d.v, 0))}</b></div></div>
     ${D.debts.map((d) => `<div class="card"><div class="row"><span><b>${esc(d.who)}</b><br><span class="muted">${d.v > 0 ? 'Owes me' : 'I owe'} ${money(Math.abs(d.v))} · ${day(d.at)}</span></span>
       <button class="ghost" data-a="settle" data-v="${d.id}">${armed === 'd' + d.id ? 'Tap to confirm' : 'Settle'}</button></div></div>`).join('')}
-    <div class="card"><b>New debt</b>${chips('dir', [[1, 'Owes me'], [-1, 'I owe']], V.dir)}${chips('moved', [[1, 'Cash moved now'], [0, 'Record only']], V.moved)}
-    <span class="muted">Settling uses the pocket below.</span>${pocketChips('pid', V.pid)}${field('who', 'Person')}${field('amt', 'Amount (DA)', true)}<button class="btn" data-a="addDebt">Add debt</button></div>`],
+    ${D.debts.length ? `<span class="muted">Settle with pocket</span>${pocketChips('pid', V.pid)}` : `<div class="empty">${svg('user')}<span>No debts.</span></div>`}`],
+  debtform: () => ['New debt', `<div class="card">${chips('dir', [[1, 'Owes me'], [-1, 'I owe']], V.dir)}${chips('moved', [[1, 'Cash moved now'], [0, 'Record only']], V.moved)}
+    <span class="muted">Pocket</span>${pocketChips('pid', V.pid)}${field('who', 'Person')}${field('amt', 'Amount (DA)', true)}<button class="btn" data-a="addDebt">Add debt</button></div><button class="ghost" data-a="go" data-v="debts">Cancel</button>`],
   goals: () => {
-    const form = `<div class="card"><b>${V.id ? 'Edit goal' : 'New goal'}</b>${field('gname', 'Goal name')}${field('need', 'Target amount (DA)', true)}<span class="muted">Icon</span>
-      <div class="icons">${GOAL_ICONS.map((i) => `<button class="${(V.gicon || 'target') === i ? 'on' : ''}" aria-label="${i} icon" data-a="pickIcon" data-v="${i}">${svg(i)}</button>`).join('')}</div>
-      <button class="btn" data-a="saveGoal">${V.id ? 'Save changes' : 'Create goal'}</button></div>`;
     const list = D.goals.map((g) => { const done = g.have >= g.need, pct = Math.min(100, Math.floor(g.have / g.need * 100));
       return `<div class="card"><div class="row"><span class="ic">${svg(goalIcon(g))}</span><b class="grow">${esc(g.name)}</b><b style="color:#B9A2FF">${pct}%</b></div>
       <div class="bar"><i style="width:${pct}%"></i></div><span class="muted">${money(g.have)} of ${num(g.need)}</span>
       ${done ? '<b style="color:#C3AEFF">Completed ✓</b>' : `<div class="row">${field('g' + g.id, 'Amount to save', true)}<button class="btn" data-a="saveTo" data-v="${g.id}">Save</button></div>`}
       <div class="two"><button class="ghost" data-a="editGoal" data-v="${g.id}">Edit</button><button class="danger" data-a="deleteGoal" data-v="${g.id}">${armed === 'g' + g.id ? 'Tap again to delete' : 'Delete'}</button></div></div>`; }).join('');
-    return ['Savings goals', V.id ? form + list : list + form];
+    return ['Savings goals', `<button class="btn" data-a="go" data-v="goalform">${svg('plus')} New goal</button>${list || `<div class="empty">${svg('target')}<span>No goals yet.</span></div>`}`];
   },
+  goalform: () => [V.id ? 'Edit goal' : 'New goal', `<div class="card">${field('gname', 'Goal name')}${field('need', 'Target amount (DA)', true)}<span class="muted">Icon</span>
+      <div class="icons">${GOAL_ICONS.map((i) => `<button class="${(V.gicon || 'target') === i ? 'on' : ''}" aria-label="${i} icon" data-a="pickIcon" data-v="${i}">${svg(i)}</button>`).join('')}</div>
+      <button class="btn" data-a="saveGoal">${V.id ? 'Save changes' : 'Create goal'}</button></div><button class="ghost" data-a="go" data-v="goals">Cancel</button>`],
   stats: () => {
     const now = new Date();
     const month = D.txs.filter((t) => { const d = new Date(t.at); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear() && t.cat !== 'Debt' && t.cat !== 'Adjustment'; });
@@ -146,9 +147,11 @@ function render() {
   const old = app.querySelector('main'), top = old && app.dataset.screen === V.screen ? old.scrollTop : 0;
   const [title, body] = SCREENS[V.screen]();
   const nav = D.ready ? `<nav>${[['home', 'home', 'Home'], ['count', 'cash', 'Count'], ['debts', 'user', 'Debts'], ['goals', 'target', 'Goals'], ['stats', 'chart', 'Insights']]
-    .map(([s, i, l]) => `<button class="${V.screen === s ? 'on' : ''}" data-a="go" data-v="${s}">${svg(i)}${l}</button>`).join('')}</nav>` : '';
+    .map(([s, i, l]) => `<button class="${V.screen.replace('goalform', 'goals').replace('debtform', 'debts') === s ? 'on' : ''}" data-a="go" data-v="${s}">${svg(i)}${l}</button>`).join('')}</nav>` : '';
+  if (app.dataset.screen !== V.screen) enteredAt = Date.now();
+  const enter = Date.now() - enteredAt < 80 ? 'enter' : '';
   app.innerHTML = `<header>${logo(40)}<div><b>Kesh</b><small>${esc(title)}</small></div><span class="sp"></span>${D.ready ? `<button class="ib" aria-label="Hide or show amounts" data-a="hide">${svg('eye')}</button><button class="ib" aria-label="Security and backup" data-a="go" data-v="settings">${svg('lock')}</button>` : ''}</header>
-    <main>${body}</main>${nav}${party ? `<div class="over">${Array.from({ length: 36 }, (_, i) => `<span class="conf" style="left:${i * 37 % 100}%;background:${['#fff','#8F66FF','#C3AEFF','#FF9DE2'][i % 4]};animation-delay:${i % 9 * .15}s"></span>`).join('')}
+    <main class="${enter}">${body}</main>${nav}${party ? `<div class="over">${Array.from({ length: 36 }, (_, i) => `<span class="conf" style="left:${i * 37 % 100}%;background:${['#fff','#8F66FF','#C3AEFF','#FF9DE2'][i % 4]};animation-delay:${i % 9 * .15}s"></span>`).join('')}
     <div class="party"><b style="font-size:26px">Goal reached!</b><span>You saved the full amount for <b>${esc(D.goals.find((g) => g.id === party).name)}</b>.</span><button class="btn" data-a="removeDone">Done, remove goal</button><button class="ghost" data-a="keepDone">Keep it in the list</button></div></div>` : ''}`;
   app.dataset.screen = V.screen;
   app.querySelector('main').scrollTop = top;
@@ -213,8 +216,7 @@ const ACTIONS = {
       if (!change({ [V.pid]: -v })) return;
       addTx((v > 0 ? 'Lent to ' : 'Borrowed from ') + who, 'Debt', -v, V.pid);
     }
-    D.debts.push({ id: nextId(), who, v, at: Date.now() }); V.who = V.amt = ''; save();
-    document.querySelectorAll('main input').forEach((i) => (i.value = ''));
+    D.debts.push({ id: nextId(), who, v, at: Date.now() }); save(); go('debts');
   },
   settle: (v) => {
     if (armed !== 'd' + v) { armed = 'd' + v; return; }
@@ -231,7 +233,7 @@ const ACTIONS = {
     else D.goals.push({ id: nextId(), name, need, have: 0, icon: V.gicon || 'target' });
     save(); go('goals');
   },
-  editGoal: (v) => { const g = D.goals.find((x) => x.id === +v); V.id = g.id; V.gicon = goalIcon(g); V.gname = g.name; V.need = String(g.need); document.getElementById('gname') && (document.getElementById('gname').value = g.name, document.getElementById('need').value = g.need); setTimeout(() => (document.querySelector('main').scrollTop = 0)); },
+  editGoal: (v) => { const g = D.goals.find((x) => x.id === +v); V = { screen: 'goalform', id: g.id }; V.gicon = goalIcon(g); V.gname = g.name; V.need = String(g.need); },
   pickIcon: (v) => { V.gicon = v; },
   deleteGoal: (v) => {
     if (armed !== 'g' + v) { armed = 'g' + v; return; }
@@ -293,7 +295,7 @@ document.addEventListener('click', (e) => {
 window.lockApp = () => { if (D.pin) { locked = true; typed = ''; render(); } };
 window.goBack = () => {
   if (locked || V.screen === 'home' || V.screen === 'welcome') return false;
-  if (party) { party = ''; render(); } else if (!D.ready) { V = { screen: 'welcome' }; render(); } else go('home');
+  if (party) { party = ''; render(); } else if (!D.ready) { V = { screen: 'welcome' }; render(); } else go({ goalform: 'goals', debtform: 'debts' }[V.screen] || 'home');
   return true;
 };
 render();

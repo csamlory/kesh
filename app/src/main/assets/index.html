@@ -86,6 +86,34 @@ nav button.on{background:none;color:#9B72FF}
 .icons{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
 .icons button{height:46px;border-radius:14px;background:#231C38;display:flex;align-items:center;justify-content:center}
 .icons button.on{background:#7C4DFF;box-shadow:0 0 0 2px #fff}
+
+/* one theme on every screen */
+.card{border-radius:20px}
+input,textarea{background:#16161C;border-color:#33333F}
+input:focus,textarea:focus{outline:none;border-color:#7C4DFF}
+input.big{background:#16161C}
+.btn{background:#6A3DF0;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px}
+.ghost{border-color:#33333F;background:#16161C}
+.chips button{background:#16161C;border:1px solid #33333F}
+.chips button.on{background:#241845;border-color:#7C4DFF}
+.purple,.white{background:linear-gradient(150deg,#241845,#16161C 70%);border:1px solid #6A3DF0;border-radius:20px;color:#fff}
+.white{background:#16161C;border-color:#33333F}
+.step{background:#16161C}
+.keys button{background:none;border:1px solid #3A3A48}
+.icons button{background:#16161C;border:1px solid #33333F}
+.icons button.on{background:#6A3DF0;box-shadow:none;border-color:#C3AEFF}
+.empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:48px 0;color:#8F8AA3}
+.empty svg{width:44px;height:44px}
+/* motion */
+button{transition:transform .12s,background-color .2s,border-color .2s}
+button:active{transform:scale(.95)}
+.enter>*{animation:rise .38s cubic-bezier(.2,.8,.2,1) backwards}
+.enter>*:nth-child(2){animation-delay:.05s}.enter>*:nth-child(3){animation-delay:.1s}.enter>*:nth-child(4){animation-delay:.15s}.enter>*:nth-child(n+5){animation-delay:.2s}
+.enter .bar i{animation:grow .8s .2s cubic-bezier(.2,.8,.2,1) backwards}
+.enter .icons button{animation:pop .3s backwards}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+@keyframes grow{from{width:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
