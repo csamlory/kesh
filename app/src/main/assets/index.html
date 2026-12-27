@@ -59,6 +59,33 @@ input.big{min-height:76px;font-size:34px;font-weight:800;text-align:center;borde
 .keys button{height:72px;border-radius:36px;background:#171227;font-size:24px;font-weight:700}
 @keyframes fall{from{transform:translateY(-40px);opacity:1}to{transform:translateY(100vh) rotate(720deg);opacity:.6}}
 @keyframes pop{from{transform:scale(.5);opacity:0}}
+
+/* dark home */
+html,body{background:#0E0E12}
+.card{background:#16161C;border:1px solid #2A2A35}
+.ib{background:#24242E}
+header{padding:16px 20px}
+nav{background:#0E0E12;border-top:1px solid #22222C;padding:10px 6px 12px}
+nav button.on{background:none;color:#9B72FF}
+.total{padding:18px 0 6px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.total .amt{font-size:48px;font-weight:800}
+.total .amt em{font-style:normal;color:#8B7BB8}
+.tag{border:1px solid #2A2A35;background:#16161C;border-radius:24px;padding:10px 18px;font-size:13px;letter-spacing:.5px;color:#A9A3BC;font-weight:600}
+.actions{grid-template-columns:repeat(3,1fr);padding:0 14px}
+.actions button{color:#B4AFC6;font-size:14px;font-weight:600;gap:10px}
+.actions i{width:64px;height:64px;border-radius:32px;background:none;border:1px solid #3A3A48;color:#fff}
+.pockets>button,.pockets>button:nth-child(3n+1),.pockets>button:nth-child(3n+2){flex:0 0 200px;height:172px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr;gap:0 10px;align-items:center;background:#16161C;color:#fff;border:1px solid #33333F;border-radius:20px;padding:16px}
+.pockets>button:nth-child(3n+1){border-color:#6A3DF0;background:linear-gradient(150deg,#241845,#16161C 65%)}
+.pockets>button.new{display:block;flex-basis:130px;border:1px dashed #4A3A85;background:none;color:#C3AEFF}
+.badge{width:42px;height:42px;border-radius:21px;background:#6A3DF0;display:flex;align-items:center;justify-content:center}
+.pockets small{display:block;color:#8F8AA3;font-size:11px;font-weight:700}
+.pockets div{grid-column:1/-1;align-self:end;margin:0;font-size:24px}
+.goal{flex-direction:row;align-items:center}
+.section{color:#8F8AA3;font-size:13px;letter-spacing:1.5px;font-weight:600}
+.link{color:#9B72FF;font-weight:700;min-height:32px}
+.icons{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.icons button{height:46px;border-radius:14px;background:#231C38;display:flex;align-items:center;justify-content:center}
+.icons button.on{background:#7C4DFF;box-shadow:0 0 0 2px #fff}
 </style>
 </head>
 <body>
