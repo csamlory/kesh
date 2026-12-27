@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Kesh</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0D0A16;color:#fff;font-family:system-ui,sans-serif}
+#app{height:100%;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:14px 20px 10px}
+header b{font-size:18px}header small{display:block;color:#A9A3BC;font-size:12px}
+header .sp{flex:1}
+main{flex:1;min-height:0;overflow-y:auto;padding:4px 20px 24px;display:flex;flex-direction:column;gap:14px}
+main>*{flex-shrink:0}
+nav{display:grid;grid-template-columns:repeat(5,1fr);padding:8px;background:#141022}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+nav button{display:flex;flex-direction:column;align-items:center;gap:4px;height:56px;justify-content:center;border-radius:18px;color:#A9A3BC;font-size:11px;font-weight:700}
+nav button.on{background:#7C4DFF;color:#fff}
+.ib{width:44px;height:44px;border-radius:22px;background:#171227;display:flex;align-items:center;justify-content:center}
+.btn{min-height:52px;border-radius:26px;background:#fff;color:#2A1470;font-weight:800;padding:0 18px}
+.ghost{min-height:48px;border-radius:24px;border:1px solid #7C4DFF;font-weight:700;padding:0 16px}
+.danger{min-height:44px;color:#FF8FA8;font-weight:700}
+input,textarea{width:100%;min-height:50px;border-radius:16px;border:1px solid #3A3254;background:#0D0A16;padding:0 14px}
+textarea{padding:12px;min-height:90px;font-size:12px}
+input.big{min-height:76px;font-size:34px;font-weight:800;text-align:center;border:2px solid #7C4DFF;background:#171227}
+.card{background:#171227;border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.purple{background:#6A3DF0;border-radius:24px;padding:20px}
+.white{background:#fff;color:#2A1470;border-radius:20px;padding:14px}
+.muted{color:#A9A3BC;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{flex:1 0 90px;min-height:44px;border-radius:22px;background:#231C38;font-weight:700}
+.chips button.on{background:#7C4DFF}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;width:100%}
+.grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.total{text-align:center;padding:10px 0 4px}
+.total div{font-size:40px;font-weight:800;letter-spacing:-1px}
+.pill{display:inline-block;font-size:12px;font-weight:700;background:#231C38;color:#C3AEFF;border-radius:20px;padding:6px 14px}
+.actions{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.actions button{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;font-weight:700}
+.actions i{width:54px;height:54px;border-radius:27px;background:#fff;color:#4B22C9;display:flex;align-items:center;justify-content:center}
+.pockets{display:flex;gap:12px;overflow-x:auto}
+.pockets>button{flex:0 0 180px;border-radius:24px;padding:18px;text-align:left;background:#231C38}
+.pockets>button:nth-child(3n+1){background:#6A3DF0}
+.pockets>button:nth-child(3n+2){background:#fff;color:#2A1470}
+.pockets>button.new{flex-basis:120px;background:none;border:2px dashed #4A3A85;color:#C3AEFF;font-weight:800;text-align:center}
+.pockets div{font-size:22px;font-weight:800;margin-top:24px}
+.ic{width:40px;height:40px;border-radius:14px;background:#2A2144;color:#C3AEFF;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.bar{height:10px;border-radius:5px;background:#2E2842}.bar i{display:block;height:10px;border-radius:5px;background:#8F66FF}
+.step{width:44px;height:44px;border-radius:22px;border:1px solid #3A3254;font-size:22px}
+#toast{position:fixed;left:20px;right:20px;bottom:92px;background:#fff;color:#2A1470;border-radius:16px;padding:14px;font-weight:700;text-align:center;display:none;z-index:9}
+.over{position:fixed;inset:0;background:#0D0A16ee;display:flex;align-items:center;justify-content:center;z-index:8;overflow:hidden}
+.party{position:relative;width:290px;padding:28px 22px;border-radius:30px;background:#6A3DF0;text-align:center;display:flex;flex-direction:column;gap:12px;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+.conf{position:absolute;top:0;width:9px;height:15px;border-radius:3px;opacity:0;animation:fall 2.4s linear 2}
+.keys{display:grid;grid-template-columns:repeat(3,72px);gap:14px;justify-content:center}
+.keys button{height:72px;border-radius:36px;background:#171227;font-size:24px;font-weight:700}
+@keyframes fall{from{transform:translateY(-40px);opacity:1}to{transform:translateY(100vh) rotate(720deg);opacity:.6}}
+@keyframes pop{from{transform:scale(.5);opacity:0}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>

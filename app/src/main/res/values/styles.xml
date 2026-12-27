@@ -1,0 +1,9 @@
+<resources>
+    <color name="bg">#0D0A16</color>
+    <color name="brand">#6A3DF0</color>
+    <style name="Kesh" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">#141022</item>
+    </style>
+</resources>
