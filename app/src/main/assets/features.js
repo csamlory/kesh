@@ -115,7 +115,7 @@ const toolLink = (screen, label, icon) => `<button class="row card goal" data-a=
 SCREENS.tools = () => ['Tools', `${toolLink('worth', 'Net worth', 'chart')}${toolLink('calc', 'Calculators', 'cash')}${toolLink('split', 'Split a bill', 'user')}${toolLink('budgets', 'Budgets', 'target')}${toolLink('recurring', 'Bills and subscriptions', 'swap')}${toolLink('export', 'Export to Excel (CSV)', 'wallet')}`];
 
 SCREENS.worth = () => {
-  const owed = D.debts.filter((d) => d.v > 0).reduce((a, d) => a + d.v, 0), owe = -D.debts.filter((d) => d.v < 0).reduce((a, d) => a + d.v, 0);
+  const owed = D.debts.filter((d) => d.v > 0).reduce((a, d) => a + d.v, 0) + sharedTotal(true), owe = -D.debts.filter((d) => d.v < 0).reduce((a, d) => a + d.v, 0) + sharedTotal(false);
   const things = D.assets.reduce((a, x) => a + x.v, 0);
   const line = (l, v) => `<div class="row"><span class="muted">${l}</span><b>${money(v)}</b></div>`;
   return ['Net worth', `<div class="total"><span class="tag">NET WORTH</span><div class="amt">${money(total() + things + owed - owe)}</div></div>

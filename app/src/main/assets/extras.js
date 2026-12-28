@@ -19,6 +19,7 @@ function clean(d) {
   out.assets = list(d.assets).map((a) => ({ id: n(a.id), name: s(a.name), v: n(a.v) }));
   out.recur = list(d.recur).map((r) => ({ id: n(r.id), name: s(r.name), cat: s(r.cat), v: n(r.v), pid: n(r.pid), day: n(r.day), next: n(r.next) }));
   out.budgets = Object.fromEntries(Object.entries(d.budgets || {}).filter(([k]) => CATS.out.includes(k)).map(([k, v]) => [k, n(v)]));
+  out.loanBook = Object.fromEntries(Object.entries(d.loanBook || {}).map(([k, v]) => [k, n(v)]));
   out.seq = n(d.seq) || 1;
   return out;
 }
