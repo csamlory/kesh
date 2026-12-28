@@ -3,5 +3,5 @@
     <string name="firebase_app_id" translatable="false">1:419521619718:android:0cd66196d54899ad4da087</string>
     <string name="firebase_project_id" translatable="false">kesh-c8ab6</string>
     <!-- "client_type": 3 entry of google-services.json, present once Google sign-in is enabled. -->
-    <string name="google_web_client_id" translatable="false"></string>
+    <string name="google_web_client_id" translatable="false">419521619718-eba7j02i3evhlec53lsa8slqu9nq4s6k.apps.googleusercontent.com</string>
 </resources>
