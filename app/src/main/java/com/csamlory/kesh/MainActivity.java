@@ -235,11 +235,16 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void saveBackup(String data, String name) {
+            saveFile(data, name, "application/json");
+        }
+
+        @JavascriptInterface
+        public void saveFile(String data, String name, String type) {
             runOnUiThread(() -> {
                 backup = data;
                 Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("application/json");
+                i.setType(type);
                 i.putExtra(Intent.EXTRA_TITLE, name);
                 startActivityForResult(i, SAVE);
             });

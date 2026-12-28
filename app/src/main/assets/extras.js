@@ -7,13 +7,16 @@ let auth = JSON.parse(localStorage.getItem(AUTH) || 'null');
 
 // Data from a file or the cloud is coerced to the expected types before use.
 function clean(d) {
+  const isoText = (x) => (/^\d{4}-\d{2}-\d{2}$/.test(x) ? x : '');
   const n = (x) => Number(x) || 0, s = (x) => String(x ?? '');
   const list = (a) => (Array.isArray(a) ? a : []);
   const out = { ...fresh(), ...d };
   out.pockets = list(d.pockets).map((p) => ({ id: n(p.id), name: s(p.name), v: n(p.v) }));
-  out.txs = list(d.txs).map((t) => ({ id: n(t.id), title: s(t.title), cat: s(t.cat), v: n(t.v), pid: n(t.pid), at: n(t.at) }));
-  out.goals = list(d.goals).map((g) => ({ id: n(g.id), name: s(g.name), need: n(g.need), have: n(g.have), icon: s(g.icon) }));
-  out.debts = list(d.debts).map((x) => ({ id: n(x.id), who: s(x.who), v: n(x.v), at: n(x.at) }));
+  out.txs = list(d.txs).map((t) => ({ id: n(t.id), title: s(t.title), cat: s(t.cat), v: n(t.v), pid: n(t.pid), at: n(t.at), note: s(t.note) }));
+  out.goals = list(d.goals).map((g) => ({ id: n(g.id), name: s(g.name), need: n(g.need), have: n(g.have), icon: s(g.icon), deadline: isoText(g.deadline) }));
+  out.debts = list(d.debts).map((x) => ({ id: n(x.id), who: s(x.who), v: n(x.v), at: n(x.at), orig: n(x.orig), due: isoText(x.due),
+    log: list(x.log).map((p) => ({ a: n(p.a), at: n(p.at) })) }));
+  out.assets = list(d.assets).map((a) => ({ id: n(a.id), name: s(a.name), v: n(a.v) }));
   out.recur = list(d.recur).map((r) => ({ id: n(r.id), name: s(r.name), cat: s(r.cat), v: n(r.v), pid: n(r.pid), day: n(r.day), next: n(r.next) }));
   out.budgets = Object.fromEntries(Object.entries(d.budgets || {}).filter(([k]) => CATS.out.includes(k)).map(([k, v]) => [k, n(v)]));
   out.seq = n(d.seq) || 1;
