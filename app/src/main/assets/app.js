@@ -15,7 +15,7 @@ const logo = (n) => `<svg viewBox="0 0 512 512" role="img" aria-label="Kesh logo
 const GOAL_ICONS = ['target', 'phone', 'car', 'plane', 'house', 'laptop', 'gift', 'cap', 'heart', 'game', 'shield', 'wallet'];
 const goalIcon = (g) => (GOAL_ICONS.includes(g.icon) ? g.icon : 'target');
 const CATS = { out: ['Food', 'Transport', 'Bills', 'Shopping', 'Fun', 'Other'], in: ['Salary', 'Gift', 'Other'] };
-const fresh = () => ({ ready: false, pin: '', hide: false, seq: 1, pockets: [], txs: [], goals: [], debts: [] });
+const fresh = () => ({ ready: false, pin: '', hide: false, seq: 1, pockets: [], txs: [], goals: [], debts: [], budgets: {}, recur: [] });
 
 let D = load();
 let V = { screen: D.ready ? 'home' : 'welcome' };
@@ -298,4 +298,3 @@ window.goBack = () => {
   if (party) { party = ''; render(); } else if (!D.ready) { V = { screen: 'welcome' }; render(); } else go({ goalform: 'goals', debtform: 'debts' }[V.screen] || 'home');
   return true;
 };
-render();

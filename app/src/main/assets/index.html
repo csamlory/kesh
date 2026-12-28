@@ -114,11 +114,16 @@ button:active{transform:scale(.95)}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}}
 @keyframes grow{from{width:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+select{min-width:0;width:100%;min-height:44px;border-radius:14px;background:#16161C;color:#fff;border:1px solid #33333F;padding:0 8px;font:inherit;font-size:13px}
+.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#results{gap:14px}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <div id="toast" role="status"></div>
+<script src="config.js"></script>
 <script src="app.js"></script>
+<script src="extras.js"></script>
 </body>
 </html>
