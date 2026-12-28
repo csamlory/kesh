@@ -6,7 +6,7 @@ const face = (src, name) => (src ? `<img src="${src}" alt="">` : esc((name[0] ||
 SCREENS.profile = () => {
   const src = V.photo ?? photo();
   return ['Edit profile', `<div class="total"><span class="avatar big">${face(src, userName())}</span>
-      <label class="link">Change photo<input id="photoFile" type="file" accept="image/*" hidden></label>
+      <button class="link" data-a="pickPhoto">Change photo</button>
       ${src ? '<button class="danger" data-a="removePhoto">Remove photo</button>' : ''}</div>
     <label class="muted" for="uname">Name</label><input id="uname" placeholder="Your name" maxlength="24" value="${esc(V.uname ?? userName())}">
     <label class="muted" for="handle">Username</label><input id="handle" placeholder="username" maxlength="20" autocapitalize="none" value="${esc(V.handle ?? D.username ?? '')}">
@@ -21,19 +21,35 @@ ACTIONS.saveProfile = () => {
   save(); go('settings'); toast('Profile saved');
 };
 
+// The file field lives outside the redrawn screen: returning from the gallery redraws the app,
+// and a field inside the screen would be gone before it could report the chosen picture.
+const picker = document.getElementById('photoFile');
+ACTIONS.pickPhoto = () => { picker.value = ''; picker.click(); };
+function readPicture(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader(), image = new Image();
+    reader.onload = () => (image.src = reader.result);
+    reader.onerror = image.onerror = reject;
+    image.onload = () => resolve(image);
+    reader.readAsDataURL(file);
+  });
+}
 // The chosen picture is cropped square and shrunk, so it stays small in backups.
-document.addEventListener('change', async (e) => {
-  if (e.target.id !== 'photoFile' || !e.target.files[0]) return;
+picker.addEventListener('change', async () => {
+  if (!picker.files[0]) return;
   try {
-    const image = await createImageBitmap(e.target.files[0]);
-    const side = Math.min(image.width, image.height), canvas = document.createElement('canvas');
+    const image = await readPicture(picker.files[0]);
+    const side = Math.min(image.naturalWidth, image.naturalHeight), canvas = document.createElement('canvas');
     canvas.width = canvas.height = 192;
-    canvas.getContext('2d').drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 192, 192);
-    keep();
+    canvas.getContext('2d').drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, 0, 0, 192, 192);
+    if (!locked) keep();
     V.photo = canvas.toDataURL('image/jpeg', 0.82);
     render();
-  } catch (err) { toast('Could not read that picture'); }
+  } catch (err) { toast('Could not read that picture. Try another one.'); }
 });
+// Keep the typed name and username when the app comes back to the front.
+const resumeBeforeProfile = window.resumeApp;
+window.resumeApp = () => { if (!locked && V.screen === 'profile') keep(); resumeBeforeProfile(); };
 
 const settingsBeforeProfile = SCREENS.settings;
 SCREENS.settings = () => {
