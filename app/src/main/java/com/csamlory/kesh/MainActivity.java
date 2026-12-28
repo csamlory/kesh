@@ -13,6 +13,16 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 
+import com.google.android.gms.auth.api.signin.GoogleSignIn;
+import com.google.android.gms.auth.api.signin.GoogleSignInClient;
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
+import com.google.android.gms.common.api.ApiException;
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.FirebaseOptions;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.OAuthCredential;
+import com.google.firebase.auth.OAuthProvider;
+
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -23,6 +33,7 @@ import java.nio.charset.StandardCharsets;
 public class MainActivity extends Activity {
     private static final int SAVE = 1;
     private static final int OPEN = 2;
+    private static final int GOOGLE = 3;
     private WebView web;
     private String backup = "";
 
@@ -47,6 +58,54 @@ public class MainActivity extends Activity {
         super.onSaveInstanceState(out);
         // Small files only; a very large bundle would crash the activity.
         if (backup.length() < 200_000) out.putString("backup", backup);
+    }
+
+    private void fail(String message) {
+        js("window.oauthError && oauthError(" + JSONObject.quote(message) + ")");
+    }
+
+    private void succeed(String provider, String kind, String token) {
+        js("window.oauthResult && oauthResult(" + JSONObject.quote(provider) + "," + JSONObject.quote(kind) + ","
+                + JSONObject.quote(token) + ")");
+    }
+
+    private void startGoogle() {
+        String clientId = getString(R.string.google_web_client_id);
+        if (clientId.isEmpty()) {
+            fail("Google sign-in is not set up yet");
+            return;
+        }
+        GoogleSignInOptions options = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                .requestIdToken(clientId)
+                .requestEmail()
+                .build();
+        GoogleSignInClient client = GoogleSignIn.getClient(this, options);
+        // Sign out first so the account chooser is always shown.
+        client.signOut().addOnCompleteListener(task -> startActivityForResult(client.getSignInIntent(), GOOGLE));
+    }
+
+    private void startGitHub() {
+        if (FirebaseApp.getApps(this).isEmpty()) {
+            FirebaseApp.initializeApp(this, new FirebaseOptions.Builder()
+                    .setApiKey(getString(R.string.firebase_api_key))
+                    .setApplicationId(getString(R.string.firebase_app_id))
+                    .setProjectId(getString(R.string.firebase_project_id))
+                    .build());
+        }
+        FirebaseAuth auth = FirebaseAuth.getInstance();
+        OAuthProvider.Builder provider = OAuthProvider.newBuilder("github.com");
+        provider.addCustomParameter("allow_signup", "true");
+        auth.startActivityForSignInWithProvider(this, provider.build())
+                .addOnSuccessListener(result -> {
+                    OAuthCredential credential = (OAuthCredential) result.getCredential();
+                    auth.signOut();
+                    if (credential == null || credential.getAccessToken() == null) {
+                        fail("GitHub sign-in failed");
+                    } else {
+                        succeed("github.com", "access_token", credential.getAccessToken());
+                    }
+                })
+                .addOnFailureListener(e -> fail("GitHub: " + e.getLocalizedMessage()));
     }
 
     private void js(String code) {
@@ -78,6 +137,16 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+        @JavascriptInterface
+        public void googleSignIn() {
+            runOnUiThread(MainActivity.this::startGoogle);
+        }
+
+        @JavascriptInterface
+        public void githubSignIn() {
+            runOnUiThread(MainActivity.this::startGitHub);
+        }
+
         @JavascriptInterface
         public boolean bioAvailable() {
             return fingerprintReady();
@@ -114,6 +183,16 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent intent) {
         super.onActivityResult(request, result, intent);
+        if (request == GOOGLE) {
+            try {
+                String token = GoogleSignIn.getSignedInAccountFromIntent(intent).getResult(ApiException.class).getIdToken();
+                succeed("google.com", "id_token", token);
+            } catch (ApiException e) {
+                // 12501 means the person closed the chooser.
+                if (e.getStatusCode() != 12501) fail("Google sign-in failed (code " + e.getStatusCode() + ")");
+            }
+            return;
+        }
         if (result != RESULT_OK || intent == null || intent.getData() == null) return;
         if (request == SAVE) {
             try (OutputStream out = getContentResolver().openOutputStream(intent.getData(), "wt")) {

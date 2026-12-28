@@ -210,20 +210,44 @@ async function enter(method) {
   if (!email || password.length < 6) return toast('Enter an email and a password of 6+ characters');
   await online(async () => {
     const r = await post(`https://identitytoolkit.googleapis.com/v1/accounts:${method}?key=${cloud.apiKey}`, { email, password, returnSecureToken: true });
-    keepAuth({ email, uid: r.localId, idToken: r.idToken, refreshToken: r.refreshToken, expires: Date.now() + (r.expiresIn - 60) * 1000, synced: 0, auto: false });
-    V.password = '';
-    const cur = await remote();
-    if (!cur) await upload(true);
-    else if (!D.ready) await download();
-    toast('Signed in');
+    await signedIn(r, email);
   });
 }
+async function signedIn(r, email) {
+  keepAuth({ email, uid: r.localId, idToken: r.idToken, refreshToken: r.refreshToken, expires: Date.now() + (r.expiresIn - 60) * 1000, synced: 0, auto: false });
+  V.password = '';
+  const cur = await remote();
+  if (cur && !D.ready) await download();
+  else if (cur) go('account');
+  else { if (D.ready) await upload(true); go(D.ready ? 'home' : 'welcome'); }
+  toast('Signed in');
+}
+
+/* Google and GitHub: the phone gets a provider token, which Firebase exchanges for an account. */
+ACTIONS.google = () => (native ? native.googleSignIn() : toast('Available in the Android app'));
+ACTIONS.github = () => (native ? native.githubSignIn() : toast('Available in the Android app'));
+window.oauthResult = (providerId, kind, value) => online(async () => {
+  const r = await post(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=${cloud.apiKey}`, {
+    postBody: `${kind}=${encodeURIComponent(value)}&providerId=${providerId}`, requestUri: 'http://localhost', returnSecureToken: true, returnIdpCredential: true });
+  if (r.needConfirmation || !r.idToken) return toast('This email already uses another sign-in method');
+  await signedIn(r, r.email || 'Signed in account');
+});
+window.oauthError = (message) => toast(message);
+
+const SKIP = 'kesh.skipLogin';
+SCREENS.login = () => ['Sign in', `<div class="total">${logo(88)}<b style="font-size:26px">Welcome to Kesh</b><span class="muted">Sign in to keep a cloud backup of your cash.</span></div>
+  <button class="btn provider" data-a="google"><b>G</b> Continue with Google</button>
+  <button class="ghost provider" data-a="github"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.500-7-3M16 22v-4a3.400 3.400 0 0 0-1-2.600c3-.300 6-1.500 6-6.500a5 5 0 0 0-1.400-3.500 4.600 4.600 0 0 0-.100-3.500s-1.100-.300-3.500 1.300a12 12 0 0 0-6 0C7.600 1.600 6.500 1.900 6.500 1.900a4.600 4.600 0 0 0-.100 3.500A5 5 0 0 0 5 8.900c0 5 3 6.200 6 6.500a3.400 3.400 0 0 0-1 2.600v4"/></svg> Continue with GitHub</button>
+  <span class="muted" style="text-align:center">or use your email</span>
+  <input id="email" type="email" aria-label="Email" placeholder="Email" value="${esc(V.email || '')}"><input id="password" type="password" aria-label="Password" placeholder="Password" value="${esc(V.password || '')}">
+  <div class="two"><button class="btn" data-a="signIn">Sign in</button><button class="ghost" data-a="signUp">Create account</button></div>
+  <button class="link" data-a="reset">Forgot password?</button><button class="link" data-a="skip">Continue without an account</button>`];
+ACTIONS.skip = () => { localStorage.setItem(SKIP, '1'); go(D.ready ? 'home' : 'welcome'); };
 SCREENS.account = () => ['Account', !cloud.apiKey ? `<div class="empty">${svg('user')}<span>Accounts are not set up in this version yet.</span></div>`
   : auth ? `<div class="card"><b>${esc(auth.email)}</b><span class="muted">${auth.auto ? 'Automatic cloud backup is on.' : 'Choose which copy to keep.'}${auth.synced ? ' Last sync: ' + new Date(auth.synced).toLocaleString('en-GB') : ''}</span>
     ${D.ready ? `<button class="btn" data-a="upload">${armed === 'up' ? 'Tap again to replace the cloud copy' : 'Upload this phone to cloud'}</button>` : ''}
     <button class="ghost" data-a="download">${armed === 'down' ? 'Tap again to replace this phone' : 'Download cloud copy'}</button></div><button class="danger" data-a="signOut">Sign out</button>`
-  : `<input id="email" type="email" aria-label="Email" placeholder="Email" value="${esc(V.email || '')}"><input id="password" type="password" aria-label="Password" placeholder="Password" value="${esc(V.password || '')}">
-    <button class="btn" data-a="signIn">Sign in</button><button class="ghost" data-a="signUp">Create account</button><button class="link" data-a="reset">Forgot password?</button>`];
+  : `<div class="empty">${svg('user')}<span>You are not signed in.</span></div><button class="btn" data-a="go" data-v="login">Sign in</button>`];
 ACTIONS.signIn = () => enter('signInWithPassword');
 ACTIONS.signUp = () => enter('signUp');
 ACTIONS.signOut = () => { keepAuth(null); toast('Signed out. Data stays on this phone.'); };
@@ -244,11 +268,12 @@ save = () => {
 };
 
 const baseWelcome = SCREENS.welcome;
-SCREENS.welcome = () => { const [t, body] = baseWelcome(); return [t, body + (cloud.apiKey ? '<button class="link" data-a="go" data-v="account">Sign in to an account</button>' : '')]; };
+SCREENS.welcome = () => { const [t, body] = baseWelcome(); return [t, body + (cloud.apiKey && !auth ? '<button class="link" data-a="go" data-v="login">Sign in to an account</button>' : '')]; };
 
 const baseRender = render;
 render = () => {
   baseRender();
+  if (!locked && V.screen === 'login') document.querySelectorAll('nav, header .ib').forEach((el) => el.remove());
   if (locked && D.bio && bioSupported()) document.querySelector('main').insertAdjacentHTML('beforeend', '<button class="ghost" data-a="bio">Use fingerprint</button>');
 };
 
@@ -260,5 +285,6 @@ window.goBack = () => {
 };
 
 runRecurring();
+if (cloud.apiKey && !auth && !localStorage.getItem(SKIP)) V = { screen: 'login' };
 render();
 askBio();
