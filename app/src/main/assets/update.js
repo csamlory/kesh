@@ -11,13 +11,13 @@ async function checkUpdate(manual) {
     const r = await res.json();
     checkedAt = Date.now();
     const n = Number(String(r.tag_name).replace(/^v/, ''));
-    update = n > version() ? { n, notes: r.body || '' } : null;
+    update = n > version() ? { n, label: String(r.name || '').replace('Kesh ', ''), notes: r.body || '' } : null;
     if (manual) { later = false; toast(update ? 'Update available' : 'You have the latest version'); }
     render();
   } catch (e) { if (manual) toast('Could not check for updates'); }
 }
 
-const updateCard = () => `<div class="card update" id="update"><b>Update available · version ${update.n}</b><span class="muted">${esc(update.notes.slice(0, 200))}</span>
+const updateCard = () => `<div class="card update" id="update"><b>Update available · version ${esc(update.label)}</b><span class="muted">${esc(update.notes.slice(0, 200))}</span>
   ${progress >= 0 ? `<div class="bar"><i style="width:${progress}%"></i></div><span class="muted">Downloading ${progress}%</span>`
     : '<div class="two"><button class="btn" data-a="installUpdate">Update</button><button class="ghost" data-a="laterUpdate">Later</button></div>'}</div>`;
 ACTIONS.installUpdate = () => { progress = 0; Android.installUpdate(update.n); };
@@ -27,7 +27,7 @@ window.updateProgress = (p) => { progress = p; render(); };
 window.updateStopped = (message) => { progress = -1; if (message) toast(message); render(); };
 
 const settingsBeforeUpdate = SCREENS.settings;
-SCREENS.settings = () => { const [t, body] = settingsBeforeUpdate(); return [t, body + (version() ? `<button class="ghost" data-a="checkUpdate">Check for updates · version ${version()}</button>` : '')]; };
+SCREENS.settings = () => { const [t, body] = settingsBeforeUpdate(); return [t, body + (version() ? `<button class="ghost" data-a="checkUpdate">Check for updates · version ${esc(Android.versionName ? Android.versionName() : version())}</button>` : '')]; };
 
 const renderBeforeUpdate = render;
 render = () => {

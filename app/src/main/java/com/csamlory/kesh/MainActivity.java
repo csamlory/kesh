@@ -9,7 +9,10 @@ import android.hardware.fingerprint.FingerprintManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
+import android.net.Uri;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 
@@ -34,9 +37,11 @@ public class MainActivity extends Activity {
     private static final int SAVE = 1;
     private static final int OPEN = 2;
     private static final int GOOGLE = 3;
+    private static final int PICK = 4;
     private WebView web;
     private String backup = "";
     private Updater updater;
+    private ValueCallback<Uri[]> picker;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -51,6 +56,21 @@ public class MainActivity extends Activity {
         // Only the bundled page is ever loaded, so it alone can reach this bridge.
         web.addJavascriptInterface(new Bridge(), "Android");
         updater = new Updater(this, this::js);
+        // Lets the page's file field open Android's picker, for the profile photo.
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (picker != null) picker.onReceiveValue(null);
+                picker = callback;
+                try {
+                    startActivityForResult(params.createIntent(), PICK);
+                } catch (android.content.ActivityNotFoundException e) {
+                    picker = null;
+                    return false;
+                }
+                return true;
+            }
+        });
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
     }
@@ -146,6 +166,15 @@ public class MainActivity extends Activity {
 
     private class Bridge {
         @JavascriptInterface
+        public String versionName() {
+            try {
+                return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            } catch (PackageManager.NameNotFoundException e) {
+                return "";
+            }
+        }
+
+        @JavascriptInterface
         public int versionCode() {
             try {
                 return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
@@ -205,6 +234,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent intent) {
         super.onActivityResult(request, result, intent);
+        if (request == PICK) {
+            if (picker != null) picker.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, intent));
+            picker = null;
+            return;
+        }
         if (request == GOOGLE) {
             try {
                 String token = GoogleSignIn.getSignedInAccountFromIntent(intent).getResult(ApiException.class).getIdToken();

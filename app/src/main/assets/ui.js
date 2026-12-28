@@ -58,9 +58,6 @@ SCREENS.stats = () => {
   return [title, `<div class="donut" style="background:conic-gradient(${parts.map((p) => `${p.color} ${p.from}% ${p.to}%`).join(',')})"><div><span class="muted">Spent</span><b>${money(sum)}</b></div></div>
     <div class="legend">${parts.map((p) => `<span><i style="background:${p.color}"></i>${esc(p.cat)} ${Math.round(p.to - p.from)}%</span>`).join('')}</div>${body}`];
 };
-const settingsBase = SCREENS.settings;
-SCREENS.settings = () => { const [t, body] = settingsBase(); return [t, `<div class="card"><b>Your name</b>${`<input id="uname" aria-label="Your name" placeholder="Your name" maxlength="24" value="${esc(V.uname ?? userName())}">`}<button class="btn" data-a="saveName">Save name</button></div>${body}`]; };
-ACTIONS.saveName = () => { D.name = val('uname').trim(); save(); toast('Name saved'); };
 ACTIONS.back = () => window.goBack();
 
 const signedInBase = signedIn;

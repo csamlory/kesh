@@ -11,7 +11,8 @@ android {
         minSdk 26
         targetSdk 34
         versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as int)
-        versionName("1." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0"))
+        // Build 11 is shown as 2.2, and each later build counts up from there.
+        versionName("2." + (((System.getenv("GITHUB_RUN_NUMBER") ?: "11") as int) - 9))
     }
     // Fixed key so that new builds install over old ones and keep the data.
     signingConfigs {
