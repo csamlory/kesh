@@ -23,16 +23,22 @@ class Updater {
     private final Activity activity;
     private final Consumer<String> js;
     private boolean running;
+    private volatile int attempt;
 
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
             int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
             if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-                stopped("");
+                running = false;
+                js.accept("window.updateInstalling && updateInstalling()");
                 activity.startActivity((Intent) intent.getParcelableExtra(Intent.EXTRA_INTENT));
             } else if (status != PackageInstaller.STATUS_SUCCESS) {
-                stopped(status == PackageInstaller.STATUS_FAILURE_ABORTED ? "" : "The update could not be installed");
+                if (status == PackageInstaller.STATUS_FAILURE_ABORTED) {
+                    stopped("");
+                } else {
+                    stopped("The update could not be installed");
+                }
             }
         }
     };
@@ -67,10 +73,16 @@ class Updater {
         }
         if (running) return;
         running = true;
-        new Thread(() -> download(version)).start();
+        int mine = ++attempt;
+        new Thread(() -> download(version, mine)).start();
     }
 
-    private void download(int version) {
+    void cancel() {
+        attempt++;
+        running = false;
+    }
+
+    private void download(int version, int mine) {
         PackageInstaller installer = activity.getPackageManager().getPackageInstaller();
         int id = -1;
         try {
@@ -91,10 +103,11 @@ class Updater {
                     long done = 0;
                     int shown = 0;
                     for (int n; (n = in.read(chunk)) > 0; ) {
+                        if (mine != attempt) throw new IllegalStateException();
                         out.write(chunk, 0, n);
                         done += n;
                         int percent = size > 0 ? (int) (done * 100 / size) : 0;
-                        if (percent >= shown + 10) {
+                        if (percent >= shown + 2) {
                             shown = percent;
                             int p = percent;
                             activity.runOnUiThread(() -> js.accept("window.updateProgress && updateProgress(" + p + ")"));
@@ -106,6 +119,7 @@ class Updater {
                 Intent status = new Intent(ACTION).setPackage(activity.getPackageName());
                 int flags = PendingIntent.FLAG_UPDATE_CURRENT
                         | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+                if (mine != attempt) throw new IllegalStateException();
                 session.commit(PendingIntent.getBroadcast(activity, id, status, flags).getIntentSender());
             }
         } catch (Exception e) {
@@ -116,7 +130,12 @@ class Updater {
                     // The session is already gone.
                 }
             }
-            activity.runOnUiThread(() -> stopped("Download failed. Check your connection."));
+            activity.runOnUiThread(() -> {
+                // A cancelled attempt ends quietly.
+                if (mine != attempt) return;
+                running = false;
+                js.accept("window.updateFailed && updateFailed()");
+            });
         }
     }
 }

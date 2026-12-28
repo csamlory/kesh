@@ -128,10 +128,30 @@ select{min-width:0;width:100%;min-height:44px;border-radius:14px;background:#161
 .update{border-color:#6A3DF0;background:linear-gradient(150deg,#241845,#16161C 70%)}
 .avatar{display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}.avatar img{width:100%;height:100%;object-fit:cover}
 .avatar.big{width:112px;height:112px;border-radius:56px;font-size:44px}
+#upd{position:fixed;inset:0;z-index:7;background:#0E0E12;display:flex;flex-direction:column;align-items:center;text-align:center;padding:40px 28px 24px;overflow-y:auto}
+#upd[hidden]{display:none}#upd>*{flex-shrink:0}#upd .space{flex:1 0 12px}
+#upd .btn{width:100%}#upd .quiet{min-height:48px;margin-top:6px;color:#A9A3BC;font-weight:700}
+#upd .eyebrow{font-size:13px;font-weight:800;letter-spacing:2px;color:#9B72FF}
+#upd h1{margin:24px 0 8px;font-size:27px}#upd p{margin:0;color:#A9A3BC;line-height:1.5}
+.orb{position:relative;width:220px;height:220px;margin-top:24px;display:flex;align-items:center;justify-content:center}
+.halo{position:absolute;inset:18px;border-radius:50%;background:#241845;animation:halo 2.4s ease-in-out infinite}
+.ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);stroke-width:12}
+.ring circle{stroke:#24242E}.ring circle+circle{stroke:#8F66FF;stroke-dasharray:679;transition:stroke-dashoffset .3s}
+.spin{position:absolute;inset:6px;border-radius:50%;border:10px solid #24242E;border-top-color:#C3AEFF;animation:spin 1s linear infinite}
+.float{position:relative;display:flex;animation:float 3s ease-in-out infinite}.float.off{filter:grayscale(1)}
+.news{align-self:stretch;margin-top:22px;background:#16161C;border:1px solid #2A2A35;border-radius:20px;padding:16px;text-align:left;display:flex;flex-direction:column;gap:10px;font-size:14px}
+.news>b{font-size:12px;letter-spacing:1px;color:#8F8AA3}.news div{display:flex;gap:10px}.news i{color:#9B72FF;font-style:normal}
+.steps{align-self:stretch;margin-top:26px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px;font-weight:700;color:#8F8AA3}
+.steps span{display:flex;flex-direction:column;gap:8px}.steps i{height:6px;border-radius:3px;background:#24242E}
+.steps .on{color:#fff}.steps .on i{background:#8F66FF}
+@keyframes float{50%{transform:translateY(-10px)}}
+@keyframes halo{50%{opacity:.35;transform:scale(1.08)}}
+@keyframes spin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
 <div id="app"></div>
+<div id="upd" role="dialog" aria-label="App update" hidden></div>
 <input id="photoFile" type="file" accept="image/*" hidden>
 <div id="toast" role="status"></div>
 <script src="config.js"></script>

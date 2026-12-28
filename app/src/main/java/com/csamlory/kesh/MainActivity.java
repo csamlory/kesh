@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private String backup = "";
     private Updater updater;
+    private boolean openUpdate;
     private ValueCallback<Uri[]> picker;
 
     @Override
@@ -72,7 +73,13 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(web);
+        openUpdate = getIntent().getBooleanExtra("update", false);
         web.loadUrl("file:///android_asset/index.html");
+        UpdateJob.schedule(this);
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 1);
+        }
     }
 
     @Override
@@ -159,6 +166,12 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent.getBooleanExtra("update", false)) openUpdate = true;
+    }
+
+    @Override
     protected void onDestroy() {
         updater.close();
         super.onDestroy();
@@ -181,6 +194,18 @@ public class MainActivity extends Activity {
             } catch (PackageManager.NameNotFoundException e) {
                 return 0;
             }
+        }
+
+        @JavascriptInterface
+        public boolean takeOpenUpdate() {
+            boolean wanted = openUpdate;
+            openUpdate = false;
+            return wanted;
+        }
+
+        @JavascriptInterface
+        public void cancelUpdate() {
+            runOnUiThread(() -> updater.cancel());
         }
 
         @JavascriptInterface
