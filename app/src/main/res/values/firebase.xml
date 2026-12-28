@@ -4,4 +4,9 @@
     <string name="firebase_project_id" translatable="false">kesh-c8ab6</string>
     <!-- "client_type": 3 entry of google-services.json, present once Google sign-in is enabled. -->
     <string name="google_web_client_id" translatable="false">419521619718-eba7j02i3evhlec53lsa8slqu9nq4s6k.apps.googleusercontent.com</string>
+    <!-- Standard names, so Firebase starts by itself when a push wakes the app. -->
+    <string name="google_app_id" translatable="false">1:419521619718:android:0cd66196d54899ad4da087</string>
+    <string name="google_api_key" translatable="false">AIzaSyAH0i6txrvlaLTp3UJUEeeObg1ug44c_c4</string>
+    <string name="project_id" translatable="false">kesh-c8ab6</string>
+    <string name="gcm_defaultSenderId" translatable="false">419521619718</string>
 </resources>

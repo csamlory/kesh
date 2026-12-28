@@ -70,10 +70,16 @@ public class UpdateJob extends JobService {
         }
         JSONObject release = new JSONObject(new String(bytes.toByteArray(), StandardCharsets.UTF_8));
         int latest = Integer.parseInt(release.getString("tag_name").substring(1));
-        int installed = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
-        SharedPreferences prefs = getSharedPreferences("updates", MODE_PRIVATE);
+        announce(this, latest, release.optString("name"), release.optString("body"));
+    }
+
+    /** Posts the notification unless this version is installed or was already announced. */
+    static synchronized void announce(Context context, int latest, String name, String notes)
+            throws PackageManager.NameNotFoundException {
+        int installed = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionCode;
+        SharedPreferences prefs = context.getSharedPreferences("updates", MODE_PRIVATE);
         if (latest <= installed || latest == prefs.getInt("notified", 0)) return;
-        if (notify(this, release.optString("name").replace("Kesh ", ""), release.optString("body"))) {
+        if (notify(context, name.replace("Kesh ", ""), notes)) {
             prefs.edit().putInt("notified", latest).apply();
         }
     }

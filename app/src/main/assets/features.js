@@ -195,7 +195,7 @@ SCREENS.home = () => {
   const due = D.debts.filter((d) => d.due && d.due <= soon);
   const alert = due.length ? `<button class="row card goal alert" data-a="go" data-v="debts"><span class="ic">${svg('user')}</span><b class="grow">${due.length} debt(s) due soon or overdue</b><b>›</b></button>` : '';
   const mark = '<div class="row"><span class="section">RECENT TRANSACTIONS</span>';
-  return [t, body.replace(mark, `${alert}${toolLink('tools', 'Tools', 'tools')}${mark}`)];
+  return [t, body.replace(mark, `${alert}${auth ? `<button class="link" data-a="go" data-v="account" id="sync">${syncText()}</button>` : ''}${toolLink('tools', 'Tools', 'tools')}${mark}`)];
 };
 const backBase = window.goBack;
 window.goBack = () => {

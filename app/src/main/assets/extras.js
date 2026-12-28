@@ -144,8 +144,8 @@ ACTIONS.bio = () => native.bioPrompt();
 window.bioResult = () => { if (D.bio && locked) { locked = false; typed = ''; render(); } };
 function askBio() { if (locked && D.bio && bioSupported() && !bioAsked) { bioAsked = true; native.bioPrompt(); } }
 const baseLock = window.lockApp;
-window.lockApp = () => { bioAsked = false; baseLock(); };
-window.resumeApp = () => { runRecurring(); render(); askBio(); };
+window.lockApp = () => { bioAsked = false; baseLock(); sync(false); };
+window.resumeApp = () => { runRecurring(); render(); askBio(); sync(true); };
 
 SCREENS.backup = () => ['Backup file', `${D.ready ? `<div class="card"><b>Save a backup</b><span class="muted">Choose Downloads or Google Drive to keep the file.</span><button class="btn" data-a="exportFile">Save backup file</button></div>` : ''}
   <div class="card"><b>Restore</b><button class="ghost" data-a="importFile">Choose backup file</button>
@@ -185,21 +185,59 @@ async function remote() {
     return { data: doc.fields.data.stringValue, updated: Number(doc.fields.updated.integerValue) };
   } catch (e) { if (e.status === 404) return null; throw e; }
 }
+// What counts as a change worth syncing: everything except per-phone settings.
+const snapshot = () => JSON.stringify({ ...D, pin: '', bio: false, hide: false });
+const dirty = () => auth.snap !== snapshot();
+async function put() {
+  const updated = Date.now(), data = portable(), snap = snapshot();
+  await call(docUrl(), { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await token()) },
+    body: JSON.stringify({ fields: { data: { stringValue: data }, updated: { integerValue: String(updated) } } }) });
+  keepAuth({ ...auth, synced: updated, snap, auto: true });
+}
+function conflict() { keepAuth({ ...auth, auto: false }); toast('Cloud copy changed. Open Account to choose.'); }
 async function upload(force) {
   if (!auth || !D.ready) return;
   const cur = await remote();
   // Another phone saved after our last sync: do not overwrite it silently.
-  if (!force && cur && cur.updated !== auth.synced) { keepAuth({ ...auth, auto: false }); toast('Cloud copy changed. Open Account to choose.'); return; }
-  const updated = Date.now();
-  await call(docUrl(), { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await token()) },
-    body: JSON.stringify({ fields: { data: { stringValue: portable() }, updated: { integerValue: String(updated) } } }) });
-  keepAuth({ ...auth, synced: updated, auto: true });
+  if (!force && cur && cur.updated !== auth.synced) return conflict();
+  await put();
 }
 async function download() {
   const cur = await remote();
   if (!cur) return toast('No cloud backup yet');
-  keepAuth({ ...auth, synced: cur.updated, auto: true });
   replaceData(JSON.parse(cur.data));
+  keepAuth({ ...auth, synced: cur.updated, snap: snapshot(), auto: true });
+}
+
+/* ---------- automatic sync ---------- */
+let syncing = false, syncError = '';
+function syncText() {
+  if (!auth.auto) return 'Cloud: choose which copy to keep';
+  if (syncError) return syncError;
+  return dirty() ? 'Cloud: saving...' : 'Cloud: everything is backed up';
+}
+const paintSync = () => { const el = document.getElementById('sync'); if (el && auth) el.textContent = syncText(); };
+// With pull set, the cloud is read even when this phone has nothing new to send.
+async function sync(pull) {
+  // Never synced and not automatic: an earlier version left new accounts like this.
+  if (syncing || busy || !auth || (!auth.auto && auth.synced) || !D.ready || (!pull && !dirty())) return;
+  syncing = true;
+  try {
+    const cur = await remote();
+    if (!cur) await put();
+    else if (!auth.auto) { /* the person still has to choose */ }
+    else if (cur.updated !== auth.synced) {
+      if (dirty()) conflict();
+      // Data is only swapped under screens that hold no half-filled form.
+      else if (V.screen === 'home' || V.screen === 'account') {
+        D = { ...clean(JSON.parse(cur.data)), ready: true, pin: D.pin, bio: D.bio, hide: D.hide };
+        baseSave(); keepAuth({ ...auth, synced: cur.updated, snap: snapshot() }); render();
+      }
+    } else if (dirty()) await put();
+    syncError = '';
+  } catch (e) { syncError = e.status ? 'Cloud: backup failed (' + e.message + ')' : 'Cloud: waiting for internet'; }
+  syncing = false;
+  paintSync();
 }
 const FRIENDLY = { EMAIL_EXISTS: 'That email already has an account', INVALID_LOGIN_CREDENTIALS: 'Wrong email or password', INVALID_EMAIL: 'Check the email address', MISSING_PASSWORD: 'Enter a password' };
 async function online(work) {
@@ -222,7 +260,8 @@ async function signedIn(r, email) {
   const cur = await remote();
   if (cur && !D.ready) await download();
   else if (cur) go('account');
-  else { if (D.ready) await upload(true); go(D.ready ? 'home' : 'welcome'); }
+  // A new account has nothing to overwrite, so syncing starts at once (or as soon as setup ends).
+  else { keepAuth({ ...auth, auto: true }); if (D.ready) await put(); go(D.ready ? 'home' : 'welcome'); }
   toast('Signed in');
 }
 
@@ -247,7 +286,7 @@ SCREENS.login = () => ['Sign in', `<div class="total">${logo(88)}<b style="font-
   <button class="link" data-a="reset">Forgot password?</button><button class="link" data-a="skip">Continue without an account</button>`];
 ACTIONS.skip = () => { localStorage.setItem(SKIP, '1'); go(D.ready ? 'home' : 'welcome'); };
 SCREENS.account = () => ['Account', !cloud.apiKey ? `<div class="empty">${svg('user')}<span>Accounts are not set up in this version yet.</span></div>`
-  : auth ? `<div class="card"><b>${esc(auth.email)}</b><span class="muted">${auth.auto ? 'Automatic cloud backup is on.' : 'Choose which copy to keep.'}${auth.synced ? ' Last sync: ' + new Date(auth.synced).toLocaleString('en-GB') : ''}</span>
+  : auth ? `<div class="card"><b>${esc(auth.email)}</b><span class="muted" id="sync">${syncText()}</span><span class="muted">${auth.auto ? 'Automatic cloud sync is on.' : ''}${auth.synced ? ' Last sync: ' + new Date(auth.synced).toLocaleString('en-GB') : ''}</span>
     ${D.ready ? `<button class="btn" data-a="upload">${armed === 'up' ? 'Tap again to replace the cloud copy' : 'Upload this phone to cloud'}</button>` : ''}
     <button class="ghost" data-a="download">${armed === 'down' ? 'Tap again to replace this phone' : 'Download cloud copy'}</button></div><button class="danger" data-a="signOut">Sign out</button>`
   : `<div class="empty">${svg('user')}<span>You are not signed in.</span></div><button class="btn" data-a="go" data-v="login">Sign in</button>`];
@@ -265,9 +304,10 @@ ACTIONS.download = () => { if (D.ready && armed !== 'down') { armed = 'down'; re
 const baseSave = save;
 save = () => {
   baseSave();
-  if (!auth || !auth.auto) return;
+  if (!auth || (!auth.auto && auth.synced)) return;
+  paintSync();
   clearTimeout(uploadTimer);
-  uploadTimer = setTimeout(() => upload(false).catch(() => {}), 2000);
+  uploadTimer = setTimeout(() => sync(false), 2000);
 };
 
 const baseWelcome = SCREENS.welcome;
@@ -291,3 +331,6 @@ runRecurring();
 if (cloud.apiKey && !auth && !localStorage.getItem(SKIP)) V = { screen: 'login' };
 render();
 askBio();
+sync(true);
+window.addEventListener('online', () => sync(true));
+setInterval(() => sync(false), 60000);
