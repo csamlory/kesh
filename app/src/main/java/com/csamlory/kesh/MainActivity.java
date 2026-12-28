@@ -36,6 +36,7 @@ public class MainActivity extends Activity {
     private static final int GOOGLE = 3;
     private WebView web;
     private String backup = "";
+    private Updater updater;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -49,6 +50,7 @@ public class MainActivity extends Activity {
         settings.setTextZoom(100);
         // Only the bundled page is ever loaded, so it alone can reach this bridge.
         web.addJavascriptInterface(new Bridge(), "Android");
+        updater = new Updater(this, this::js);
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
     }
@@ -136,7 +138,27 @@ public class MainActivity extends Activity {
                 });
     }
 
+    @Override
+    protected void onDestroy() {
+        updater.close();
+        super.onDestroy();
+    }
+
     private class Bridge {
+        @JavascriptInterface
+        public int versionCode() {
+            try {
+                return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+            } catch (PackageManager.NameNotFoundException e) {
+                return 0;
+            }
+        }
+
+        @JavascriptInterface
+        public void installUpdate(int version) {
+            runOnUiThread(() -> updater.install(version));
+        }
+
         @JavascriptInterface
         public void googleSignIn() {
             runOnUiThread(MainActivity.this::startGoogle);
