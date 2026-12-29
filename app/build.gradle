@@ -16,13 +16,23 @@ android {
         // The shown version lives in the VERSION file: alpha, then beta, then rc, then 1.0.0.
         versionName(rootProject.file("VERSION").text.trim())
     }
-    // Fixed key so that new builds install over old ones and keep the data.
+    // A private key from the repository secrets signs the app when it is set; the old key is the fallback.
     signingConfigs {
         debug {
-            storeFile file("kesh.keystore")
-            storePassword "android"
+            def secret = System.getenv("KEYSTORE_BASE64")
+            if (secret) {
+                def file = new File(buildDir, "release.keystore")
+                file.parentFile.mkdirs()
+                file.bytes = secret.replaceAll("\\s", "").decodeBase64()
+                storeFile file
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyPassword System.getenv("KEYSTORE_PASSWORD")
+            } else {
+                storeFile file("kesh.keystore")
+                storePassword "android"
+                keyPassword "android"
+            }
             keyAlias "kesh"
-            keyPassword "android"
         }
     }
 }

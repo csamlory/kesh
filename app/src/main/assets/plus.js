@@ -3,10 +3,10 @@ const L = (en, ar) => { AR[en] = ar; return en; };
 
 /* ---------- data: everything new lives in D.plus ---------- */
 const LISTS = {
-  income: { cur: 's', v: 'n', rate: 'n', who: 's', at: 'n' }, jobs: { who: 's', v: 'n', cur: 's', at: 'n' },
+  income: { cur: 's', v: 'n', rate: 'n', who: 's', at: 'n', tx: 'n' }, jobs: { who: 's', v: 'n', cur: 's', at: 'n' },
   subs: { name: 's', cur: 's', v: 'n', day: 'n', trial: 's' }, warranty: { name: 's', until: 's', rc: 's' },
   events: { name: 's', date: 's', v: 'n' }, shop: { name: 's', v: 'n', done: 'n' }, wish: { name: 's', v: 'n', at: 'n' },
-  trip: { name: 's', v: 'n', at: 'n' }, rateLog: { day: 's', cur: 's', r: 'n' }
+  trip: { name: 's', v: 'n', at: 'n', tx: 'n' }, rateLog: { day: 's', cur: 's', r: 'n' }
 };
 function cleanPlus(p) {
   p = p && typeof p === 'object' ? p : {};
@@ -36,8 +36,22 @@ const dateBox = (id, label) => `<span class="muted">${label}</span><input id="${
 const pick = (k, options, current) => `<div class="chips">${options.map(([v, l]) => `<button class="${String(v) === String(current) ? 'on' : ''}" data-a="opt" data-k="${k}" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div>`;
 ACTIONS.opt = (v, el) => { V[el.dataset.k] = v; };
 const line = (title, value, note, buttons = '') => `<div class="card"><div class="row"><span class="grow"><b>${title}</b>${note ? `<br><span class="muted">${note}</span>` : ''}</span><b>${value}</b></div>${buttons}</div>`;
-const remove = (list, id) => `<button class="danger" data-a="drop" data-v="${list}:${id}">Delete</button>`;
-ACTIONS.drop = (v) => { const [list, id] = v.split(':'); P()[list] = P()[list].filter((x) => x.id !== +id); save(); };
+const remove = (list, id) => `<button class="danger" data-a="drop" data-v="${list}:${id}">${armed === `${list}:${id}` ? 'Tap again to delete' : 'Delete'}</button>`;
+ACTIONS.drop = (v) => {
+  if (armed !== v) { armed = v; return; }
+  armed = '';
+  const [list, id] = v.split(':'), item = P()[list].find((x) => x.id === +id), t = item && item.tx && D.txs.find((x) => x.id === item.tx);
+  if (t) { if (!change({ [t.pid]: -t.v })) return; D.txs = D.txs.filter((x) => x !== t); }
+  P()[list] = P()[list].filter((x) => x !== item); save();
+};
+// Deleting the transaction itself also removes the record that made it.
+const deleteTxBefore = ACTIONS.deleteTx;
+ACTIONS.deleteTx = () => {
+  const id = V.id;
+  deleteTxBefore();
+  if (D.txs.some((t) => t.id === id)) return;
+  ['income', 'trip'].forEach((k) => (P()[k] = P()[k].filter((x) => x.tx !== id))); save();
+};
 const push = (list, item) => { P()[list].unshift({ id: nextId(), ...item }); save(); };
 const today0 = () => new Date(new Date().setHours(0, 0, 0, 0)).getTime();
 const daysTo = (iso) => Math.round((new Date(fromIso(iso)).setHours(0, 0, 0, 0) - today0()) / 864e5);
@@ -63,13 +77,13 @@ SCREENS.eurin = () => {
     <div class="card"><b>I received</b>${pick('cur', FX.map((c) => [c, c]), cur)}${dec('fv', 'Amount')}<span class="muted">Rate: ${num(now)}</span>${dec('fr', 'Your rate (DA), or leave empty')}${field('who', 'From whom (optional)')}
       <span class="muted">Pocket</span>${pocketChips('pid', pidOf())}<button class="btn" data-a="addIncome">Add to my cash</button></div>
     <div class="card"><b>Rate history</b>${chart}${dec('tgt', 'Tell me when the rate reaches')}<button class="ghost" data-a="setTarget">${P().target[cur] ? 'Alert at ' + num(P().target[cur]) : 'Set alert'}</button></div>
-    ${mine.slice(0, 20).map((x) => line(`${x.v.toLocaleString('en-US')} ${x.cur}`, money(Math.round(x.v * x.rate)), `${day(x.at)} · ${num(x.rate)}${x.who ? ' · ' + esc(x.who) : ''}`)).join('')}`];
+    ${mine.slice(0, 20).map((x) => line(`${x.v.toLocaleString('en-US')} ${x.cur}`, money(Math.round(x.v * x.rate)), `${day(x.at)} · ${num(x.rate)}${x.who ? ' · ' + esc(x.who) : ''}`, remove('income', x.id))).join('')}`];
 };
 ACTIONS.addIncome = () => {
   const cur = curOf(), v = decimalOf('fv'), rate = decimalOf('fr') || rateOf(cur), who = val('who').trim();
   if (!v || !rate) return toast('Enter an amount');
   if (!book(who || cur, 'Salary', Math.round(v * rate), pidOf(), `${v} ${cur} × ${rate}`)) return;
-  push('income', { cur, v, rate, who, at: Date.now() });
+  push('income', { cur, v, rate, who, at: Date.now(), tx: D.txs[0].id });
   if (V.job) P().jobs = P().jobs.filter((j) => j.id !== +V.job);
   save(); clearFields('fv', 'fr', 'who'); V.job = ''; toast('Added');
 };
@@ -91,7 +105,7 @@ ACTIONS.jobPaid = (v) => {
 };
 
 /* ---------- subscriptions in foreign currency, with free trials ---------- */
-SCREENS.subs = () => ['Foreign subscriptions', `<div class="card"><div class="row"><span class="muted">Every month</span><b>${money(Math.round(P().subs.reduce((a, s) => a + s.v * rateOf(s.cur), 0)))}</b></div></div>
+SCREENS.subs = () => ['Bills and subscriptions', `${billTabs('subs')}<div class="card"><div class="row"><span class="muted">Every month</span><b>${money(Math.round(P().subs.reduce((a, s) => a + s.v * rateOf(s.cur), 0)))}</b></div></div>
   ${P().subs.map((s) => line(esc(s.name), money(Math.round(s.v * rateOf(s.cur))), `${s.v} ${s.cur} · Day ${s.day}${s.trial && daysTo(s.trial) >= 0 ? ' · Free until ' + s.trial : ''}`,
     `<div class="two"><button class="ghost" data-a="paySub" data-v="${s.id}">Paid now</button>${remove('subs', s.id)}</div>`)).join('')}
   <div class="card"><b>New subscription</b>${field('sname', 'Name')}${dec('sv', 'Price')}${pick('cur', FX.map((c) => [c, c]), curOf())}${field('sday', 'Day of the month', true)}${dateBox('strial', 'Free trial ends (optional)')}<button class="btn" data-a="addSub">Add</button></div>`];
@@ -100,7 +114,11 @@ ACTIONS.addSub = () => {
   if (!name || !v) return toast('Enter a name and an amount');
   push('subs', { name, v, cur: curOf(), day: Math.min(28, amount('sday') || 1), trial: val('strial') }); clearFields('sname', 'sv', 'sday', 'strial');
 };
-ACTIONS.paySub = (v) => { const s = P().subs.find((x) => x.id === +v); if (book(s.name, 'Bills', -Math.round(s.v * rateOf(s.cur)), D.pockets[0].id)) toast('Added'); };
+ACTIONS.paySub = (v) => { const s = P().subs.find((x) => x.id === +v); if (!rateOf(s.cur)) return toast('No rate yet for this currency'); if (book(s.name, 'Bills', -Math.round(s.v * rateOf(s.cur)), D.pockets[0].id)) toast('Added'); };
+
+const billTabs = (on) => `<div class="chips">${[['recurring', 'In dinars'], ['subs', 'In foreign currency']].map(([sc, l]) => `<button class="${on === sc ? 'on' : ''}" data-a="go" data-v="${sc}">${l}</button>`).join('')}</div>`;
+const recurringBefore = SCREENS.recurring;
+SCREENS.recurring = () => { const [, body] = recurringBefore(); return ['Bills and subscriptions', billTabs('recurring') + body]; };
 
 /* ---------- warranties and occasions ---------- */
 SCREENS.warranty = () => ['Warranties', `${P().warranty.map((w) => line(esc(w.name), daysTo(w.until) >= 0 ? `${daysTo(w.until)} days` : 'Ended', `Until ${w.until}`,
@@ -160,11 +178,11 @@ SCREENS.trip = () => {
   const p = P(), spent = p.trip.reduce((a, x) => a + x.v, 0), pct = p.tripBudget ? Math.min(100, spent / p.tripBudget * 100) : 0;
   return ['Travel budget', p.tripBudget ? `<div class="card"><b>${esc(p.tripName)}</b><div class="bar"><i style="width:${pct}%"></i></div><span class="muted">${money(spent)} of ${num(p.tripBudget)}</span></div>
       <div class="card">${field('tname', 'What for')}${field('tv', 'Amount (DA)', true)}<span class="muted">Pocket</span>${pocketChips('pid', pidOf())}<button class="btn" data-a="addTrip">Add trip expense</button></div>
-      ${p.trip.map((x) => line(esc(x.name), money(x.v), day(x.at))).join('')}<button class="danger" data-a="endTrip">End this trip</button>`
+      ${p.trip.map((x) => line(esc(x.name), money(x.v), day(x.at), remove('trip', x.id))).join('')}<button class="danger" data-a="endTrip">End this trip</button>`
     : `<div class="card">${field('tn', 'Trip name')}${field('tb', 'Budget (DA)', true)}<button class="btn" data-a="startTrip">Start</button></div>`];
 };
 ACTIONS.startTrip = () => { const name = val('tn').trim(), b = amount('tb'); if (!name || !b) return toast('Enter a name and an amount'); P().tripName = name; P().tripBudget = b; P().trip = []; save(); clearFields('tn', 'tb'); };
-ACTIONS.addTrip = () => { const name = val('tname').trim() || P().tripName, v = amount('tv'); if (!v) return toast('Enter an amount'); if (book(name, 'Other', -v, pidOf(), P().tripName)) { push('trip', { name, v, at: Date.now() }); clearFields('tname', 'tv'); } };
+ACTIONS.addTrip = () => { const name = val('tname').trim() || P().tripName, v = amount('tv'); if (!v) return toast('Enter an amount'); if (book(name, 'Other', -v, pidOf(), P().tripName)) { push('trip', { name, v, at: Date.now(), tx: D.txs[0].id }); clearFields('tname', 'tv'); } };
 ACTIONS.endTrip = () => { if (armed !== 'trip') { armed = 'trip'; toast('Tap again to delete'); return; } armed = ''; P().tripBudget = 0; P().trip = []; save(); };
 
 /* ---------- habits: no-spend days, weekly challenge, round-up ---------- */
@@ -256,7 +274,7 @@ SCREENS.calendar = () => {
   const keys = Array.from({ length: count }, (_, i) => isoDay(new Date(first.getFullYear(), first.getMonth(), i + 1, 12).getTime()));
   const max = Math.max(1, ...keys.map((k) => by[k] || 0)), sel = keys.includes(V.sel) ? V.sel : '';
   return ['Calendar', `<div class="row"><button class="ghost" data-a="month" data-v="1">‹</button><b>${monthName(first.getTime())}</b><button class="ghost" data-a="month" data-v="-1">›</button></div>
-    <div class="cal">${'<span></span>'.repeat(first.getDay())}${keys.map((k, i) => `<button class="${k === sel ? 'on' : ''}" data-a="opt" data-k="sel" data-v="${k}" style="${by[k] ? `background:color-mix(in srgb,var(--acc) ${25 + by[k] / max * 75}%,transparent)` : ''}">${i + 1}</button>`).join('')}</div>
+    <div class="cal">${['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => `<small class="muted">${d}</small>`).join('')}${'<span></span>'.repeat(first.getDay())}${keys.map((k, i) => `<button class="${k === sel ? 'on' : ''}" data-a="opt" data-k="sel" data-v="${k}" style="${by[k] ? `background:color-mix(in srgb,var(--acc) ${25 + by[k] / max * 75}%,transparent)` : ''}">${i + 1}</button>`).join('')}</div>
     ${sel ? `<div class="card"><div class="row"><b>${sel}</b><b>${money(by[sel] || 0)}</b></div>${D.txs.filter((t) => isoDay(t.at) === sel).map(txRow).join('') || '<span class="muted">No activity yet.</span>'}</div>` : '<span class="muted">Tap a day.</span>'}`];
 };
 ACTIONS.month = (v) => { V.off = Math.max(0, (+V.off || 0) + Number(v)); };
@@ -306,12 +324,34 @@ ACTIONS.listen = (v) => {
   V.voice = v || 'tx';
   Android.listen(LANG === 'ar' ? 'ar-DZ' : 'en-US');
 };
+const NUMBERS = {};
+[['واحد', 1], ['وحدة', 1], ['زوج', 2], ['اثنين', 2], ['ثلاثة', 3], ['ثلاث', 3], ['تلاتة', 3], ['أربعة', 4], ['اربعة', 4], ['أربع', 4], ['ربعة', 4], ['خمسة', 5], ['خمس', 5], ['ستة', 6], ['ست', 6], ['سبعة', 7], ['سبع', 7], ['ثمانية', 8], ['ثمان', 8], ['تمنية', 8], ['تسعة', 9], ['تسع', 9], ['عشرة', 10], ['عشر', 10],
+  ['عشرين', 20], ['ثلاثين', 30], ['تلاتين', 30], ['أربعين', 40], ['اربعين', 40], ['ربعين', 40], ['خمسين', 50], ['ستين', 60], ['سبعين', 70], ['ثمانين', 80], ['تمانين', 80], ['تسعين', 90],
+  ['ميتين', 200], ['مئتين', 200], ['مائتين', 200], ['ثلاثمئة', 300], ['ثلاثمية', 300], ['تلتمية', 300], ['أربعمئة', 400], ['ربعمية', 400], ['خمسمئة', 500], ['خمسمية', 500], ['خمسمائة', 500], ['ستمئة', 600], ['ستمية', 600], ['سبعمئة', 700], ['سبعمية', 700], ['ثمانمئة', 800], ['تمنمية', 800], ['تسعمئة', 900], ['تسعمية', 900],
+  ['one', 1], ['two', 2], ['three', 3], ['four', 4], ['five', 5], ['six', 6], ['seven', 7], ['eight', 8], ['nine', 9], ['ten', 10], ['eleven', 11], ['twelve', 12], ['fifteen', 15], ['twenty', 20], ['thirty', 30], ['forty', 40], ['fifty', 50], ['sixty', 60], ['seventy', 70], ['eighty', 80], ['ninety', 90]].forEach(([w, n]) => (NUMBERS[w] = n));
+const numberWord = (w) => (/^\d+$/.test(w) ? ['add', +w] : /^(مية|ميه|مئة|مائة|hundred)$/.test(w) ? ['hundred', 100] : /^(ألف|الف|آلاف|الاف|thousand|k)$/i.test(w) ? ['thousand', 1000]
+  : /^(ألفين|الفين)$/.test(w) ? ['add', 2000] : NUMBERS[w.toLowerCase()] ? ['add', NUMBERS[w.toLowerCase()]] : null);
+// Reads each run of number words as one amount and keeps the largest; the other words are the note.
+function spoken(text) {
+  const words = text.replace(/(\d)(k|ألف|الف)\b/gi, '$1 $2').split(/\s+/).filter(Boolean);
+  const runs = [];
+  let run = null;
+  words.forEach((w, i) => {
+    const bare = numberWord(w) ? w : w.replace(/^[وب]/, ''), n = numberWord(bare);
+    if (!n) { if (run && w !== 'و' && w.toLowerCase() !== 'and') run = null; return; }
+    if (!run) runs.push((run = { total: 0, cur: 0, at: [] }));
+    run.at.push(i);
+    if (n[0] === 'add') run.cur += n[1];
+    else if (n[0] === 'hundred') run.cur = (run.cur || 1) * 100;
+    else { run.total += (run.cur || 1) * 1000; run.cur = 0; }
+  });
+  const best = runs.sort((x, y) => y.total + y.cur - x.total - x.cur)[0];
+  return { v: best ? best.total + best.cur : 0, rest: words.filter((w, i) => !best || !best.at.includes(i)).join(' ') };
+}
 function heard(said) {
   const text = String(said).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/(\d)[,\s](?=\d{3}\b)/g, '$1');
-  const m = text.match(/(\d+)\s*(ألف|الف|آلاف|الاف|thousand|k\b)?/i);
-  const thousand = !m && /ألفين|الفين/.test(text) ? 2000 : !m && /ألف|الف|thousand/i.test(text) ? 1000 : 0;
-  const v = m ? Number(m[1]) * (m[2] ? 1000 : 1) : thousand;
-  const note = text.replace(m ? m[0] : /ألفين|الفين|ألف|الف|thousand/i, '').replace(/\b(DA|dinars?)\b|دينار|دج/gi, '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  const { v, rest } = spoken(text);
+  const note = rest.replace(/\b(DA|dinars?)\b|دينار|دج/gi, '').replace(/\s+/g, ' ').trim().slice(0, 80);
   const type = INCOME.test(text) || /هدية من|gift from/i.test(text) ? 'in' : 'out';
   const past = D.txs.find((t) => (t.v > 0 ? 'in' : 'out') === type && note && (t.note === note || t.title === note));
   const cat = past ? past.cat : (WORDS.find(([c, re]) => CATS[type].includes(c) && re.test(text)) || [])[0] || (type === 'in' ? 'Salary' : 'Other');
@@ -390,7 +430,7 @@ const OPEN_ADD = 'kesh.openAdd', SHAKE = 'kesh.shake', SHAKE_HIDE = 'kesh.shakeH
 const local = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
 const shakeLevel = () => Number(local(SHAKE)) || 0;
 const setShake = (level) => { localStorage.setItem(SHAKE, String(level)); if (window.Android && Android.setShake) Android.setShake(level); };
-SCREENS.shortcuts = () => ['Shortcuts and gestures', `<div class="group">${toggle('openAdd', 'Open on the add money screen', 'Every time Kesh is opened', !!local(OPEN_ADD))}
+SCREENS.shortcuts = () => ['Shortcuts', `<div class="group">${toggle('openAdd', 'Open on the add money screen', 'Every time Kesh is opened', !!local(OPEN_ADD))}
     ${toggle('shake', 'Shake to open Kesh', 'Two shakes from outside the app', shakeLevel() > 0)}${toggle('shakeHide', 'Shake to hide balances', 'While Kesh is open', !!local(SHAKE_HIDE))}
     ${toggle('evening', 'Evening check', 'At 9 pm, confirm the cash in your wallet', P().evening)}</div>
   ${shakeLevel() ? `<div class="card"><b>Shake strength</b>${pick('shk', [[1, 'Light'], [2, 'Medium'], [3, 'Strong']], shakeLevel())}<span class="muted">A small notification stays while this is on. It does not work while the screen is off or locked.</span>
@@ -413,14 +453,25 @@ const settingsBeforePlus = SCREENS.settings;
 SCREENS.settings = () => { const [t, body] = settingsBeforePlus(); return [t, body.replace(item('notify', 'bill', 'Notifications and updates'), (m) => m + item('shortcuts', 'phone', 'Shortcuts and gestures'))]; };
 
 /* ---------- tools, grouped ---------- */
+const TOOLS = {
+  'MONEY IN': [['eurin', 'Foreign income', 'plus'], ['jobs', 'Clients', 'user'], ['salary', 'Split my salary', 'swap'], ['currency', 'Currencies', 'wallet']],
+  SPENDING: [['ask', 'Ask Kesh', 'eye'], ['calendar', 'Calendar', 'chart'], ['recurring', 'Bills and subscriptions', 'swap'], ['shop', 'Shopping list', 'cash'], ['wish', 'Want to buy', 'gift'], ['quick', 'Quick expenses', 'plus'], ['split', 'Split a bill', 'food'], ['budgets', 'Budgets', 'chart'], ['trip', 'Travel budget', 'plane']],
+  SAVING: [['goals', 'Goals', 'target'], ['habits', 'Saving habits', 'heart'], ['circles', 'Savings circles', 'user'], ['stash', 'Hidden money', 'lock'], ['wrapped', 'Month in review', 'gift']],
+  MORE: [['count', 'Cash counter', 'cash'], ['banknotes', 'Banknotes', 'cash'], ['worth', 'Net worth', 'shield'], ['warranty', 'Warranties', 'shield'], ['events', 'Occasions', 'gift'], ['calc', 'Calculators', 'bill'], ['cats', 'My categories', 'dots'], ['export', 'Export to Excel (CSV)', 'out']]
+};
+const FAV = 'kesh.fav';
+const favourites = () => { try { const f = JSON.parse(local(FAV)); return Array.isArray(f) ? f : []; } catch (e) { return []; } };
 SCREENS.tools = () => {
-  const group = (title, tiles) => `<span class="section">${title}</span><div class="tiles">${tiles.map(([s, l, i]) => link3(s, l, i)).join('')}</div>`;
-  return ['Tools', `${group('MONEY IN', [['eurin', 'Foreign income', 'plus'], ['jobs', 'Clients', 'user'], ['salary', 'Split my salary', 'swap'], ['currency', 'Currencies', 'wallet']])}
-    ${group('SPENDING', [['ask', 'Ask Kesh', 'eye'], ['calendar', 'Calendar', 'chart'], ['shop', 'Shopping list', 'cash'], ['wish', 'Want to buy', 'gift'], ['subs', 'Foreign subscriptions', 'swap'], ['recurring', 'Bills and subscriptions', 'swap'], ['quick', 'Quick expenses', 'plus'], ['split', 'Split a bill', 'food'], ['budgets', 'Budgets', 'chart'], ['trip', 'Travel budget', 'plane']])}
-    ${group('SAVING', [['goals', 'Goals', 'target'], ['habits', 'Saving habits', 'heart'], ['circles', 'Savings circles', 'user'], ['stash', 'Hidden money', 'lock'], ['wrapped', 'Month in review', 'gift']])}
-    ${group('MORE', [['count', 'Cash counter', 'cash'], ['banknotes', 'Banknotes', 'cash'], ['worth', 'Net worth', 'shield'], ['warranty', 'Warranties', 'shield'], ['events', 'Occasions', 'gift'], ['calc', 'Calculators', 'bill'], ['cats', 'My categories', 'dots'], ['export', 'Export to Excel (CSV)', 'out']])}
+  const fav = favourites(), all = Object.values(TOOLS).flat();
+  const tile = ([s, l, i]) => (V.editFav ? `<button class="tile ${fav.includes(s) ? 'fav' : ''}" data-a="fav" data-v="${s}"><span class="ic">${svg(i)}</span><b>${fav.includes(s) ? '★ ' : ''}${l}</b></button>` : link3(s, l, i));
+  const group = (title, tiles) => `<span class="section">${title}</span><div class="tiles">${tiles.map(tile).join('')}</div>`;
+  const chosen = all.filter(([s]) => fav.includes(s));
+  return ['Tools', `<button class="ghost" data-a="editFav">${V.editFav ? 'Done' : 'Choose favourites'}</button>${V.editFav ? '<span class="muted">Tap the tools you use most.</span>' : chosen.length ? group('FAVOURITES', chosen) : ''}
+    ${Object.entries(TOOLS).map(([title, tiles]) => group(title, tiles)).join('')}
     <button class="ghost" data-a="printReport">Monthly report (PDF)</button>`];
 };
+ACTIONS.editFav = () => { V.editFav = !V.editFav; };
+ACTIONS.fav = (s) => { const f = favourites(); localStorage.setItem(FAV, JSON.stringify(f.includes(s) ? f.filter((x) => x !== s) : [...f, s])); };
 
 /* ---------- reminders ---------- */
 const remindersBefore = reminders;
@@ -483,7 +534,7 @@ if (shakeLevel()) setShake(shakeLevel());
 
 [['Foreign income', 'دخل العملات'], ['Clients', 'الزبائن'], ['Foreign subscriptions', 'اشتراكات بالعملة'], ['Warranties', 'الضمانات'], ['Occasions', 'المناسبات'], ['Shopping list', 'قائمة التسوق'],
   ['Want to buy', 'أريد شراءه'], ['Travel budget', 'ميزانية السفر'], ['Saving habits', 'عادات الادخار'], ['Split my salary', 'توزيع الراتب'], ['Banknotes', 'فئات الأوراق'], ['Hidden money', 'المال المخبأ'],
-  ['Calendar', 'التقويم'], ['Month in review', 'حصاد الشهر'], ['Ask Kesh', 'اسأل Kesh'], ['Shortcuts and gestures', 'الاختصارات والإيماءات'], ['MONEY IN', 'الدخل'], ['SPENDING', 'المصاريف'], ['SAVING', 'الادخار'], ['MORE', 'المزيد'],
+  ['Calendar', 'التقويم'], ['Month in review', 'حصاد الشهر'], ['Ask Kesh', 'اسأل Kesh'], ['Shortcuts and gestures', 'الاختصارات والإيماءات'], ['Shortcuts', 'الاختصارات'], ['In dinars', 'بالدينار'], ['In foreign currency', 'بالعملة الأجنبية'], ['Choose favourites', 'اختيار المفضلة'], ['Done', 'تم'], ['Tap the tools you use most.', 'اضغط على الأدوات الأكثر استعمالاً.'], ['FAVOURITES', 'المفضلة'], ['No rate yet for this currency', 'لا يوجد سعر لهذه العملة بعد'], ['Su', 'أحد'], ['Mo', 'اثن'], ['Tu', 'ثلا'], ['We', 'أرب'], ['Th', 'خمي'], ['Fr', 'جمع'], ['Sa', 'سبت'], ['MONEY IN', 'الدخل'], ['SPENDING', 'المصاريف'], ['SAVING', 'الادخار'], ['MORE', 'المزيد'],
   ['This month', 'هذا الشهر'], ['Gain or loss today', 'الربح أو الخسارة اليوم'], ['I received', 'استلمت'], ['Amount', 'المبلغ'], ['Your rate (DA), or leave empty', 'سعرك (دج) أو اتركه فارغاً'], ['From whom (optional)', 'ممن (اختياري)'],
   ['Add to my cash', 'أضف إلى مالي'], ['Rate history', 'تاريخ السعر'], ['Set alert', 'اضبط التنبيه'], ['Tell me when the rate reaches', 'نبهني عندما يصل السعر إلى'], ['The chart appears after the rate changes.', 'يظهر الرسم بعد تغير السعر.'], ['Added', 'تمت الإضافة'],
   ['Received', 'استلمت المبلغ'], ['New unpaid work', 'عمل لم يدفع بعد'], ['Client', 'الزبون'], ['No one owes you for work.', 'لا أحد مدين لك بعمل.'], ['Add', 'إضافة'], ['Every month', 'كل شهر'], ['Paid now', 'دفعت الآن'], ['New subscription', 'اشتراك جديد'], ['Name', 'الاسم'], ['Price', 'السعر'], ['Price (DA)', 'السعر (دج)'],
@@ -499,4 +550,9 @@ if (shakeLevel()) setShake(shakeLevel());
   ['Shake strength', 'قوة الهزة'], ['Light', 'خفيفة'], ['Medium', 'متوسطة'], ['Strong', 'قوية'], ['Allow display over other apps', 'اسمح بالظهور فوق التطبيقات'], ['This needs the updated app', 'هذا يحتاج التطبيق المحدّث'],
   ['A small notification stays while this is on. It does not work while the screen is off or locked.', 'يبقى إشعار صغير ما دام مفعلاً. لا يعمل والشاشة مطفأة أو مقفلة.'], ['You can also add the Kesh tile to quick settings, or press and hold the Kesh icon.', 'يمكنك أيضاً إضافة زر Kesh إلى الإعدادات السريعة، أو الضغط المطول على أيقونته.']
 ].forEach(([en, ar]) => L(en, ar));
+render();
+
+[['username', 'اسم المستخدم'], ['Saved:', 'المدخر:'], ['Sunday', 'الأحد'], ['Monday', 'الاثنين'], ['Tuesday', 'الثلاثاء'], ['Wednesday', 'الأربعاء'], ['Thursday', 'الخميس'], ['Friday', 'الجمعة'], ['Saturday', 'السبت']].forEach(([en, ar]) => L(en, ar));
+PATTERNS.unshift([/^Rate: (.+)$/, 'السعر: $1'], [/^Waiting since (.+)$/, 'ينتظر منذ $1'], [/^Week 1 saves (.+), week 2 twice that, and so on\.$/, 'الأسبوع الأول تدخر $1، والثاني ضعفه، وهكذا.'],
+  [/^Share of each, in percent\. The rest stays in (.+)\.$/, (m) => `حصة كل واحد بالمئة. الباقي يبقى في ${m[1] === 'Wallet' ? 'المحفظة' : m[1]}.`], [/^The fewest notes and coins that make (.+)\.$/, 'أقل عدد من الأوراق والقطع يساوي $1.']);
 render();
