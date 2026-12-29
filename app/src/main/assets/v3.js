@@ -97,8 +97,8 @@ SCREENS.tx = () => {
       <div class="figure"><div><input id="amt" aria-label="Amount (DA)" placeholder="0" readonly style="width:${Math.max(1, String(V.amt || '').length) + 0.3}ch" value="${esc(V.amt ?? '')}"><em>DA</em></div>
         <span>Current balance: ${money(p.v)}</span></div>
       <div class="picks">${picks.map(([v, l]) => `<button class="${V.amt === v ? 'on' : ''}" data-a="pick" data-v="${v}">${l}</button>`).join('')}</div>
-      <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '00', 0, '⌫'].map((k) => `<button data-a="pad" data-v="${k}" ${k === '⌫' ? 'aria-label="Delete digit"' : ''}>${k}</button>`).join('')}</div>
-      <button class="btn next" data-a="toDetails">Next</button></div>`];
+      <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 'next', 0, '⌫'].map((k) => (k === 'next' ? '<button class="next" data-a="toDetails">Next</button>'
+        : `<button data-a="pad" data-v="${k}" ${k === '⌫' ? 'aria-label="Delete digit"' : ''}>${k}</button>`)).join('')}</div></div>`];
   }
   const cats = [...new Set([...CATS[V.type], V.cat])], yesterday = isoDay(Date.now() - 864e5);
   return [title, `<button class="summary" data-a="toAmount"><b>${income ? '+' : '−'}${num(Number(V.amt || 0))}</b><span class="muted">Edit amount</span></button>
@@ -231,6 +231,8 @@ render = () => {
   if (V.screen === 'tx') { showReceipt(); if (nav) nav.remove(); }
   const amountStep = V.screen === 'tx' && V.step !== 2, app = document.getElementById('app');
   app.classList.toggle('amount', amountStep);
+  // The amount screen keeps only the back arrow, to give the keypad the room.
+  if (amountStep) document.querySelectorAll('header [data-a="hide"], header [data-v="settings"]').forEach((el) => el.remove());
   if (amountStep && V.pocketOpen) app.insertAdjacentHTML('beforeend', pocketSheet());
   if (amountStep && typedNow) app.querySelector('.figure input').classList.add('bump');
   typedNow = false;

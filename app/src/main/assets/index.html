@@ -196,8 +196,11 @@ nav button.on{color:var(--acc2)}nav .plus svg{width:28px;height:28px}
 .figure input::placeholder{color:#fff8}.figure em{font-style:normal;font-size:24px;font-weight:800;opacity:.6}.figure span{font-size:14px;opacity:.8}
 .figure input.bump{animation:bump .22s ease-out}
 .picks{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}.picks button{min-height:36px;min-width:58px;padding:0 12px;border-radius:18px;border:1px solid #ffffff44;font-weight:700;font-size:14px}.picks button.on{background:#fff;color:#23105E}
-.amount .pad{gap:2px}.amount .pad button{background:none;border:0;min-height:clamp(48px,8.5vh,68px);font-size:28px;font-weight:600;border-radius:34px}.amount .pad button:active{background:#ffffff22}
-.amount .btn.next{background:#fff;color:#23105E;flex-shrink:0}
+.amount .entry{flex:1 1 auto;min-height:0}.amount .figure{flex:1 1 0;min-height:90px}
+.amount .pad{flex:2.2 0 auto;grid-auto-rows:1fr;gap:4px;margin:0 -8px}
+.amount .pad button{background:none;border:0;min-height:64px;font-size:38px;font-weight:600;border-radius:28px}.amount .pad button:active{background:#ffffff22}
+.amount .pad button.next{background:#fff;color:#23105E;font-size:20px;font-weight:800;margin:6px}
+.amount .pad svg{width:34px;height:34px}
 .summary{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0}.summary b{font-size:36px}
 .btn.save{position:sticky;bottom:0;box-shadow:0 0 0 8px var(--bg)}
 /* life and motion */
@@ -221,7 +224,7 @@ nav button.on svg{animation:hop .4s cubic-bezier(.2,1.6,.4,1)}
 @keyframes bump{40%{transform:scale(1.12)}}
 @keyframes ripple{from{opacity:.45}to{opacity:0;transform:scale(5)}}
 @media (prefers-reduced-motion:reduce){.ripple{display:none}}
-@media (max-height:690px){.amount header{padding-block:8px}.amount .entry{gap:6px}.figure{min-height:76px}.figure input{font-size:46px;min-height:52px}.amount .pad button{min-height:44px;font-size:24px}.amount .btn{min-height:46px}}
+@media (max-height:690px){.amount header{padding-block:8px}.amount .entry{gap:6px}.amount .figure{min-height:64px}.figure input{font-size:46px;min-height:52px}.amount .pad button{min-height:52px;font-size:30px}}
 </style>
 </head>
 <body>
