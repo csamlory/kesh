@@ -1,6 +1,6 @@
 // Quick expenses, savings circles, foreign currencies, the monthly report, reminders and the home-screen widget.
 const CURRENCIES = ['EUR', 'USD', 'GBP', 'SAR'];
-const fxTotal = () => Math.round(D.fx.reduce((a, x) => a + x.v * (D.rates[x.cur] || 0), 0));
+const fxTotal = () => Math.round(D.fx.reduce((a, x) => a + x.v * rateOf(x.cur), 0));
 const decimalOf = (id) => { const n = Number(val(id).replace(',', '.')); return isFinite(n) && n > 0 ? Math.min(n, 1e9) : 0; };
 const clearFields = (...ids) => ids.forEach((id) => { V[id] = ''; const el = document.getElementById(id); if (el) el.value = ''; });
 
@@ -53,19 +53,9 @@ ACTIONS.circleNext = (v) => {
 ACTIONS.deleteCircle = (v) => { if (armed !== 'c' + v) { armed = 'c' + v; return; } armed = ''; D.circles = D.circles.filter((c) => c.id !== +v); save(); };
 
 /* ---------- currencies ---------- */
-SCREENS.currency = () => {
-  V.cur = CURRENCIES.includes(V.cur) ? V.cur : 'EUR';
-  const rate = D.rates[V.cur] || 0;
-  return ['Currencies', `${chips('cur', CURRENCIES.map((c) => [c, c]), V.cur)}
-    <div class="card"><b>Your rate: 1 ${V.cur} in DA</b><input id="rate" aria-label="Rate in DA" placeholder="Rate in DA" inputmode="decimal" value="${esc(V.rate ?? (rate || ''))}"><button class="btn" data-a="saveRate">Save rate</button></div>
-    <div class="card"><b>Convert</b><input id="conv" data-conv="1" aria-label="Amount to convert" placeholder="Amount to convert" inputmode="decimal" value="${esc(V.conv ?? '')}"><span id="converted" class="muted"></span></div>
-    <div class="card"><b>Money you hold in ${V.cur}</b><input id="fxv" aria-label="Amount held" placeholder="Amount held" inputmode="decimal" value="${esc(V.fxv ?? '')}"><button class="ghost" data-a="addFx">Add</button></div>
-    ${D.fx.map((x) => `<div class="card"><div class="row"><b class="grow">${x.v.toLocaleString('en-US')} ${esc(x.cur)}</b><span>${money(Math.round(x.v * (D.rates[x.cur] || 0)))}</span></div><button class="danger" data-a="deleteFx" data-v="${x.id}">Delete</button></div>`).join('')}
-    <span class="muted">Rates are the ones you type. Holdings count towards your net worth.</span>`];
-};
 document.addEventListener('input', (e) => {
   if (!e.target.dataset.conv) return;
-  const n = decimalOf('conv'), r = D.rates[V.cur] || 0;
+  const n = decimalOf('conv'), r = rateOf(V.cur);
   document.getElementById('converted').textContent = n && r ? `${num(Math.round(n * r))} · ${(n / r).toFixed(2)} ${V.cur}` : '';
 });
 ACTIONS.saveRate = () => { const r = decimalOf('rate'); if (!r) return toast('Enter a rate'); D.rates[V.cur] = r; save(); toast('Rate saved'); };

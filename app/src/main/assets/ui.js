@@ -34,7 +34,7 @@ const MAIN = ['home', 'count', 'debts', 'goals', 'stats', 'login', 'welcome'];
 let countedFor = 0;
 function countUp() {
   const el = document.querySelector('.total .amt');
-  if (!el || D.hide || countedFor === enteredAt || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!el || D.hide || D.view !== 'DA' || countedFor === enteredAt || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   countedFor = enteredAt;
   const goal = total(), start = performance.now();
   const step = (now) => {

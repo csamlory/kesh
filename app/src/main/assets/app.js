@@ -15,7 +15,7 @@ const logo = (n) => `<svg viewBox="0 0 512 512" role="img" aria-label="Kesh logo
 const GOAL_ICONS = ['target', 'phone', 'car', 'plane', 'house', 'laptop', 'gift', 'cap', 'heart', 'game', 'shield', 'wallet'];
 const goalIcon = (g) => (GOAL_ICONS.includes(g.icon) ? g.icon : 'target');
 const CATS = { out: ['Food', 'Transport', 'Bills', 'Shopping', 'Fun', 'Other'], in: ['Salary', 'Gift', 'Other'] };
-const fresh = () => ({ ready: false, pin: '', hide: false, seq: 1, pockets: [], txs: [], goals: [], debts: [], budgets: {}, recur: [], assets: [], loanBook: {}, quick: [], circles: [], fx: [], rates: {}, remind: true });
+const fresh = () => ({ ready: false, pin: '', hide: false, seq: 1, pockets: [], txs: [], goals: [], debts: [], budgets: {}, recur: [], assets: [], loanBook: {}, quick: [], circles: [], fx: [], rates: {}, remind: true, view: 'DA', rateMode: 'square' });
 
 let D = load();
 let V = { screen: D.ready ? 'home' : 'welcome' };
@@ -31,7 +31,7 @@ function save() { localStorage.setItem(KEY, JSON.stringify(D)); }
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const svg = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
 const num = (n) => (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('en-US') + ' DA';
-const money = (n) => D.hide ? '••••• DA' : num(n);
+let money = (n) => D.hide ? '••••• DA' : num(n);
 const signed = (n) => (n > 0 ? '+' : '') + money(n);
 const pocket = (id) => D.pockets.find((p) => p.id === id);
 const total = () => D.pockets.reduce((a, p) => a + p.v, 0);
