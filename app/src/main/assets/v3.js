@@ -94,7 +94,7 @@ SCREENS.tx = () => {
     return [title, `<div class="entry">
       <div class="seg ${income ? 'in' : ''}"><button class="${income ? '' : 'on'}" data-a="set" data-k="type" data-v="out">Expense</button><button class="${income ? 'on' : ''}" data-a="set" data-k="type" data-v="in">Income</button></div>
       <button class="pill-pocket" data-a="pocketList">${svg('wallet')}<span>${esc(p.name)}</span><i>▾</i></button>
-      <div class="figure"><div><input id="amt" aria-label="Amount (DA)" placeholder="0" readonly style="width:${Math.max(1, String(V.amt || '').length) + 0.3}ch" value="${esc(V.amt ?? '')}"><em>DA</em></div>
+      <div class="figure"><div><input id="amt" class="${String(V.amt || '').length > 5 ? 'long' : ''}" aria-label="Amount (DA)" placeholder="0" readonly style="width:${Math.max(1, String(V.amt || '').length) + 0.3}ch" value="${esc(V.amt ?? '')}"><em>DA</em></div>
         <span>Current balance: ${money(p.v)}</span></div>
       <div class="picks">${picks.map(([v, l]) => `<button class="${V.amt === v ? 'on' : ''}" data-a="pick" data-v="${v}">${l}</button>`).join('')}</div>
       <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 'next', 0, '⌫'].map((k) => (k === 'next' ? '<button class="next" data-a="toDetails">Next</button>'
