@@ -87,10 +87,19 @@ const showReceipt = () => {
 SCREENS.tx = () => {
   V.date = V.date || today();
   const income = V.type === 'in', title = V.id ? 'Edit transaction' : income ? 'Add money' : 'Add expense';
-  if (V.step !== 2) return [title, `<div class="entry">${chips('type', [['out', 'Expense'], ['in', 'Income']], V.type)}
-    <div class="figure"><input id="amt" aria-label="Amount (DA)" placeholder="0" readonly value="${esc(V.amt ?? '')}"><span class="muted">DA</span></div>
-    <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '00', 0, '⌫'].map((k) => `<button data-a="pad" data-v="${k}">${k}</button>`).join('')}</div>
-    <button class="btn" data-a="toDetails">Next</button></div>`];
+  if (V.step !== 2) {
+    const p = pocket(V.pid) || D.pockets[0];
+    const picks = [500, 1000, 2000].map((n) => [String(n), n.toLocaleString('en-US')]);
+    if (!income && p.v > 0) picks.push([String(p.v), 'Max']);
+    return [title, `<div class="entry">
+      <div class="seg ${income ? 'in' : ''}"><button class="${income ? '' : 'on'}" data-a="set" data-k="type" data-v="out">Expense</button><button class="${income ? 'on' : ''}" data-a="set" data-k="type" data-v="in">Income</button></div>
+      <button class="pill-pocket" data-a="pocketList">${svg('wallet')}<span>${esc(p.name)}</span><i>▾</i></button>
+      <div class="figure"><div><input id="amt" aria-label="Amount (DA)" placeholder="0" readonly style="width:${Math.max(1, String(V.amt || '').length) + 0.3}ch" value="${esc(V.amt ?? '')}"><em>DA</em></div>
+        <span>Current balance: ${money(p.v)}</span></div>
+      <div class="picks">${picks.map(([v, l]) => `<button class="${V.amt === v ? 'on' : ''}" data-a="pick" data-v="${v}">${l}</button>`).join('')}</div>
+      <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '00', 0, '⌫'].map((k) => `<button data-a="pad" data-v="${k}" ${k === '⌫' ? 'aria-label="Delete digit"' : ''}>${k}</button>`).join('')}</div>
+      <button class="btn next" data-a="toDetails">Next</button></div>`];
+  }
   const cats = [...new Set([...CATS[V.type], V.cat])], yesterday = isoDay(Date.now() - 864e5);
   return [title, `<button class="summary" data-a="toAmount"><b>${income ? '+' : '−'}${num(Number(V.amt || 0))}</b><span class="muted">Edit amount</span></button>
     <input id="amt" type="hidden" value="${esc(V.amt ?? '')}">
@@ -113,8 +122,15 @@ ACTIONS.setDate = (v) => { V.date = v; };
 ACTIONS.pad = (k) => {
   const old = String(V.amt || '').replace(/\D/g, '');
   V.amt = (k === '⌫' ? old.slice(0, -1) : (old + k).replace(/^0+/, '')).slice(0, 10);
-  const box = document.getElementById('amt'); if (box) box.value = V.amt;
+  const box = document.getElementById('amt'); if (box) { box.value = V.amt; box.style.width = Math.max(1, V.amt.length) + 0.3 + 'ch'; }
+  typedNow = true;
 };
+let typedNow = false;
+ACTIONS.pick = (v) => { V.amt = v; typedNow = true; };
+ACTIONS.pocketList = () => { V.pocketOpen = !V.pocketOpen; };
+ACTIONS.pickPocket = (v) => { V.pid = +v; V.pocketOpen = false; };
+const pocketSheet = () => `<div class="modal" data-a="pocketList"><div class="dialog" role="dialog" aria-label="Choose a pocket" data-a="stay"><b>Choose a pocket</b>
+  ${D.pockets.map((p) => `<button class="${p.id === V.pid ? 'on' : ''}" data-a="pickPocket" data-v="${p.id}"><b>${esc(p.name)}</b><span>${money(p.v)}</span></button>`).join('')}</div></div>`;
 const editTxBefore = ACTIONS.editTx;
 ACTIONS.editTx = (v) => { editTxBefore(v); V.step = 2; V.rc = D.txs.find((x) => x.id === +v).rc || ''; };
 const saveTxBefore = ACTIONS.saveTx;
@@ -213,6 +229,11 @@ render = () => {
     nav.innerHTML = tab('home', 'home', 'Home') + tab('stats', 'chart', 'Insights') + `<button class="plus" aria-label="New transaction" data-a="go" data-v="spend">${svg('plus')}</button>` + tab('debts', 'user', 'Debts') + tab('tools', 'tools', 'Tools');
   }
   if (V.screen === 'tx') { showReceipt(); if (nav) nav.remove(); }
+  const amountStep = V.screen === 'tx' && V.step !== 2, app = document.getElementById('app');
+  app.classList.toggle('amount', amountStep);
+  if (amountStep && V.pocketOpen) app.insertAdjacentHTML('beforeend', pocketSheet());
+  if (amountStep && typedNow) app.querySelector('.figure input').classList.add('bump');
+  typedNow = false;
   if (V.screen === 'home' && V.curOpen) document.getElementById('app').insertAdjacentHTML('beforeend', currencySheet());
   publishSession();
 };
@@ -224,6 +245,7 @@ const currencySheet = () => {
 ACTIONS.stay = () => {};
 const backBefore3 = window.goBack;
 window.goBack = () => {
+  if (!locked && V.screen === 'tx' && V.pocketOpen) { V.pocketOpen = false; render(); return true; }
   if (!locked && !stage && V.screen === 'home' && V.curOpen) { V.curOpen = false; render(); return true; }
   if (!locked && !stage && V.screen === 'tx' && V.step === 2 && !V.id) { V.step = 1; render(); return true; }
   const parent = { count: 'tools', goals: 'tools', budgets: 'tools', recurring: 'tools', cats: 'tools', customize: 'home', tools: 'home' }[V.screen];
@@ -238,6 +260,16 @@ function publishSession() {
   const next = auth ? JSON.stringify({ apiKey: cloud.apiKey, projectId: cloud.projectId, uid: auth.uid, refreshToken: auth.refreshToken, title: tr('You have a new loan request'), text: tr('Tap to open') }) : '';
   if (next !== session) Android.setSession((session = next));
 }
+
+document.addEventListener('pointerdown', (e) => {
+  const b = e.target.closest('.btn, .tile, .pad button, .card.goal, .actions button');
+  if (!b) return;
+  const r = b.getBoundingClientRect(), dot = document.createElement('i');
+  dot.className = 'ripple';
+  dot.style.left = e.clientX + 'px'; dot.style.top = e.clientY + 'px';
+  document.body.appendChild(dot);
+  setTimeout(() => dot.remove(), 500);
+});
 
 applyTheme();
 syncCats();

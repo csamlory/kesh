@@ -57,6 +57,7 @@ function drawUpdate() {
     ${stage === 'available' && update.notes ? `<div class="news"><b>WHAT'S NEW</b>${update.notes.slice(0, 300).split(';').map((l) => `<div><i>●</i>${esc(l.trim())}</div>`).join('')}</div>` : ''}
     ${at !== undefined ? `<div class="steps">${['Download', 'Install', 'Done'].map((s, i) => `<span class="${i <= at ? 'on' : ''}"><i></i>${s}</span>`).join('')}</div>` : ''}
     <div class="space"></div>
+    ${stage === 'available' && window.Android && Android.canReopen && !Android.canReopen() ? '<button class="quiet" data-a="askReopen">Open Kesh automatically after installing</button>' : ''}
     ${main ? `<button class="btn" data-a="${main[0]}">${main[1]}</button>` : ''}${second ? `<button class="quiet" data-a="${second[0]}">${second[1]}</button>` : ''}`;
 }
 
@@ -94,7 +95,8 @@ render = () => {
   drawUpdate();
 };
 const resumeBeforeUpdate = window.resumeApp;
-window.resumeApp = () => { resumeBeforeUpdate(); fromNotification(); checkUpdate(); };
+// Redraws the offer, so the automatic-opening link goes away once the permission is given.
+window.resumeApp = () => { drawn = ''; resumeBeforeUpdate(); fromNotification(); checkUpdate(); };
 const backBeforeUpdate = window.goBack;
 window.goBack = () => {
   if (!stage || document.getElementById('upd').hidden) return backBeforeUpdate();

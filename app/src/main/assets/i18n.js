@@ -46,6 +46,7 @@ const AR = {
 'Pockets':'الجيوب','This month':'هذا الشهر','Closest goal':'أقرب هدف','Recent transactions':'آخر العمليات','Customise this screen':'خصص هذه الشاشة','Home screen':'الشاشة الرئيسية','Choose what appears on the home screen.':'اختر ما يظهر في الشاشة الرئيسية.',
 'Appearance':'المظهر','Dark':'داكن','Light':'فاتح','Tap to open':'اضغط للفتح',
 'Next':'التالي','Edit amount':'تعديل المبلغ','What was it for?':'على ماذا صرفته؟','Where did it come from?':'من أين جاءك؟','Describe it (optional)':'اكتب وش هو (اختياري)','Paid from':'صرفته من','Received in':'دخل إلى','When':'متى','Photo of receipt':'صورة الوصل','Choose a currency':'اختر العملة',
+'Choose a pocket':'اختر الجيب','Max':'الكل','Delete digit':'مسح رقم','Open Kesh automatically after installing':'فتح Kesh تلقائياً بعد التثبيت',
 'KESH UPDATE':'تحديث KESH','Update now':'حدّث الآن','Later':'لاحقاً','Keep Kesh open until it finishes.':'أبق التطبيق مفتوحاً حتى ينتهي.','Almost there':'أوشكنا','Tap Install when Android asks you.':'اضغط تثبيت عندما يطلب أندرويد.','You are up to date':'تطبيقك محدث','Open Kesh':'افتح Kesh','Download stopped':'توقف التنزيل','Check your internet connection and try again.':'تأكد من الإنترنت وأعد المحاولة.','Try again':'أعد المحاولة','Back to Kesh':'العودة',"WHAT'S NEW":'الجديد','Download':'تنزيل','Install':'تثبيت','Done':'تم','Update':'تحديث','You have the latest version':'لديك أحدث نسخة','Could not check for updates':'تعذر البحث عن تحديث'
 };
 const MONTHS = { January:'جانفي', February:'فيفري', March:'مارس', April:'أفريل', May:'ماي', June:'جوان', July:'جويلية', August:'أوت', September:'سبتمبر', October:'أكتوبر', November:'نوفمبر', December:'ديسمبر',
@@ -65,7 +66,7 @@ const PATTERNS = [
   [/^People can now send loans to (.+)$/, 'يمكن للناس الآن إرسال القروض إلى $1'], [/^No user called (.+)$/, 'لا يوجد مستخدم باسم $1'], [/^(.+) is taken\. Change your username\.$/, '$1 مستعمل، اختر اسماً آخر.'],
   [/^(.+) each$/, '$1 لكل شخص'], [/^Signed in as (.+)$/, 'مسجل باسم $1'], [/^Signed in with (.+)$/, (m) => 'الدخول عبر ' + tr(m[1])], [/^Email and password$/, 'البريد وكلمة السر'], [/^Last sync: (.+)$/, 'آخر مزامنة: $1'],
   [/^Update available · version (.+)$/, 'تحديث متوفر · النسخة $1'], [/^Check for updates · version (.+)$/, 'البحث عن تحديث · النسخة $1'], [/^Version (.+) is here$/, 'النسخة $1 وصلت'],
-  [/^You are on (.+)\. Your data stays on your phone\.$/, 'نسختك $1. بياناتك تبقى في هاتفك.'], [/^Kesh (.+) is ready to use\.$/, 'Kesh $1 جاهز.'], [/^Your rate: 1 (.+) in DA$/, 'سعرك: 1 $1 بالدينار'], [/^Updated (.+)$/, (m) => 'آخر تحديث ' + tr(m[1])], [/^Money you hold in (.+)$/, 'ما تملكه بعملة $1']
+  [/^You are on (.+)\. Your data stays on your phone\.$/, 'نسختك $1. بياناتك تبقى في هاتفك.'], [/^Kesh (.+) is ready to use\.$/, 'Kesh $1 جاهز.'], [/^Current balance: (.+)$/, 'رصيدك الحالي: $1'], [/^Your rate: 1 (.+) in DA$/, 'سعرك: 1 $1 بالدينار'], [/^Updated (.+)$/, (m) => 'آخر تحديث ' + tr(m[1])], [/^Money you hold in (.+)$/, 'ما تملكه بعملة $1']
 ];
 function tr(text) {
   if (LANG !== 'ar') return text;

@@ -183,11 +183,45 @@ nav button.on{color:var(--acc2)}nav .plus svg{width:28px;height:28px}
 .dialog>b{padding:8px 14px 10px;font-size:17px}
 .dialog button{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;padding:0 14px;border-radius:14px;flex-shrink:0}.dialog button span{color:var(--muted);font-size:13px}.dialog button.on{background:var(--tint)}
 .entry{flex:1 0 auto;display:flex;flex-direction:column;gap:14px}
-.figure{flex:1;min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
-.figure input{background:none;border:0;text-align:center;font-size:56px;font-weight:800;min-height:70px;caret-color:transparent}.figure input:focus{border:0}
-.entry .pad button{min-height:clamp(52px,9vh,72px);font-size:26px}
+/* the amount screen */
+#app.amount{background:linear-gradient(170deg,var(--acc),color-mix(in srgb,var(--acc) 45%,#0E0E12));color:#fff}
+.amount header b{color:#fff}.amount header .ib{background:#ffffff22;color:#fff}
+.amount main{padding-bottom:16px}.amount .entry{gap:10px}
+.seg{position:relative;align-self:center;display:grid;grid-template-columns:1fr 1fr;width:220px;background:#0003;border-radius:22px;padding:4px}
+.seg button{min-height:36px;border-radius:18px;font-weight:700;font-size:14px}.seg button.on{background:#fff;color:#23105E}
+.pill-pocket{align-self:center;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:20px;background:#fff;color:#23105E;font-weight:800}.pill-pocket svg{width:18px;height:18px}.pill-pocket i{font-style:normal}
+.figure{flex:1;min-height:100px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.figure>div{display:flex;align-items:baseline;gap:8px;direction:ltr;max-width:100%}
+.figure input{width:auto;min-width:0;max-width:260px;background:none;border:0;border-radius:0;padding:0;text-align:center;font-size:64px;font-weight:800;min-height:78px;color:#fff;caret-color:transparent}.figure input:focus{border:0}
+.figure input::placeholder{color:#fff8}.figure em{font-style:normal;font-size:24px;font-weight:800;opacity:.6}.figure span{font-size:14px;opacity:.8}
+.figure input.bump{animation:bump .22s ease-out}
+.picks{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}.picks button{min-height:36px;min-width:58px;padding:0 12px;border-radius:18px;border:1px solid #ffffff44;font-weight:700;font-size:14px}.picks button.on{background:#fff;color:#23105E}
+.amount .pad{gap:2px}.amount .pad button{background:none;border:0;min-height:clamp(48px,8.5vh,68px);font-size:28px;font-weight:600;border-radius:34px}.amount .pad button:active{background:#ffffff22}
+.amount .btn.next{background:#fff;color:#23105E;flex-shrink:0}
 .summary{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0}.summary b{font-size:36px}
 .btn.save{position:sticky;bottom:0;box-shadow:0 0 0 8px var(--bg)}
+/* life and motion */
+#app{position:relative;z-index:0}
+.total .amt{letter-spacing:-1px}
+.card,.tile,.pockets>button{box-shadow:0 8px 22px #0000002e}
+.total::before{content:'';position:absolute;z-index:-1;top:30px;left:50%;width:300px;height:220px;margin-left:-150px;background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 45%,transparent),transparent);animation:breathe 5s ease-in-out infinite;pointer-events:none}
+.enter{animation:slidein .28s cubic-bezier(.2,.8,.2,1)}
+.enter .tiles>*,.enter .catgrid>*,.enter .pockets>*,.enter .actions>*{animation:zoom .4s cubic-bezier(.2,1.4,.4,1) backwards}
+.enter :is(.tiles,.catgrid,.pockets,.actions)>:nth-child(2){animation-delay:.05s}.enter :is(.tiles,.catgrid,.pockets,.actions)>:nth-child(3){animation-delay:.1s}.enter :is(.tiles,.catgrid,.pockets,.actions)>:nth-child(4){animation-delay:.15s}.enter :is(.tiles,.catgrid,.pockets,.actions)>:nth-child(n+5){animation-delay:.2s}
+.enter .months i{animation:up .8s cubic-bezier(.2,.8,.2,1) backwards}.enter .donut{animation:turn .8s cubic-bezier(.2,.8,.2,1)}
+nav .plus{box-shadow:0 8px 24px color-mix(in srgb,var(--acc) 60%,transparent)}
+nav button.on svg{animation:hop .4s cubic-bezier(.2,1.6,.4,1)}
+.ripple{position:fixed;z-index:20;width:20px;height:20px;margin:-10px;border-radius:50%;background:var(--acc2);opacity:0;pointer-events:none;animation:ripple .45s ease-out}
+@keyframes breathe{50%{opacity:.45;transform:scale(1.15)}}
+@keyframes slidein{from{opacity:0;transform:translateX(24px)}}
+@keyframes zoom{from{opacity:0;transform:scale(.8)}}
+@keyframes up{from{height:0}}
+@keyframes turn{from{opacity:0;transform:rotate(-120deg) scale(.8)}}
+@keyframes hop{40%{transform:translateY(-6px)}}
+@keyframes bump{40%{transform:scale(1.12)}}
+@keyframes ripple{from{opacity:.45}to{opacity:0;transform:scale(5)}}
+@media (prefers-reduced-motion:reduce){.ripple{display:none}}
+@media (max-height:690px){.amount header{padding-block:8px}.amount .entry{gap:6px}.figure{min-height:76px}.figure input{font-size:46px;min-height:52px}.amount .pad button{min-height:44px;font-size:24px}.amount .btn{min-height:46px}}
 </style>
 </head>
 <body>
