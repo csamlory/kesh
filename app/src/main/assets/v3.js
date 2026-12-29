@@ -210,11 +210,26 @@ SCREENS.tools = () => ['Tools', `<div class="tiles">${link3('goals', 'Goals', 't
   ${link3('quick', 'Quick expenses', 'plus')}${link3('circles', 'Savings circles', 'user')}${link3('currency', 'Currencies', 'wallet')}${link3('worth', 'Net worth', 'shield')}
   ${link3('calc', 'Calculators', 'bill')}${link3('split', 'Split a bill', 'food')}${link3('cats', 'My categories', 'dots')}${link3('export', 'Export to Excel (CSV)', 'out')}
   <button class="tile" data-a="printReport"><span class="ic">${svg('gift')}</span><b>Monthly report (PDF)</b></button></div>`];
-const settingsBefore3 = SCREENS.settings;
-SCREENS.settings = () => {
-  const [t, body] = settingsBefore3();
-  return [t, `${body}<div class="card"><b>Appearance</b><div class="chips">${[['dark', 'Dark'], ['light', 'Light']].map(([m, l]) => `<button class="${theme.mode === m ? 'on' : ''}" data-a="themeMode" data-v="${m}">${l}</button>`).join('')}</div>
-    <div class="swatches">${Object.entries(ACCENTS).map(([k, [c]]) => `<button aria-label="${k}" class="${theme.accent === k ? 'on' : ''}" style="background:${c}" data-a="accent" data-v="${k}"></button>`).join('')}</div></div>`];
+// Settings is one short list; each group of options has its own screen.
+const item = (screen, icon, label, note = '') => `<button class="item" data-a="go" data-v="${screen}"><span class="ic">${svg(icon)}</span><span class="grow"><b>${label}</b>${note ? `<small>${note}</small>` : ''}</span><b>›</b></button>`;
+const toggle = (action, label, note, on) => `<button class="item" data-a="${action}" aria-pressed="${on}"><span class="grow"><b>${label}</b><small>${note}</small></span><i class="switch ${on ? 'on' : ''}"></i></button>`;
+const chipRow = (action, options, current) => `<div class="chips">${options.map(([v, l]) => `<button class="${current === v ? 'on' : ''}" data-a="${action}" data-v="${v}">${l}</button>`).join('')}</div>`;
+SCREENS.settings = () => ['Settings', `<button class="row card goal" data-a="go" data-v="profile"><span class="avatar">${face(photo(), userName())}</span>
+    <span class="grow"><b>${esc(userName() || 'Your profile')}</b><br><span class="muted">${D.username ? '@' + esc(D.username) : 'Edit profile'}</span></span><b>›</b></button>
+  <div class="group">${item('account', 'user', 'Account and cloud backup')}${item('security', 'shield', 'Security', D.pin ? 'PIN is on' : 'PIN is off')}${item('backup', 'wallet', 'Backup file')}</div>
+  <div class="group">${item('appearance', 'gear', 'Appearance and language')}${item('notify', 'bill', 'Notifications and updates')}</div>
+  ${version() ? `<span class="muted version">Kesh ${esc(versionText())}</span>` : ''}`];
+SCREENS.security = () => ['Security', `<div class="card"><b>PIN lock</b>${field('newpin', 'New 4-digit PIN', true)}<button class="btn" data-a="setPin">${D.pin ? 'Change PIN' : 'Turn on PIN'}</button>
+  ${D.pin && bioSupported() ? `<button class="ghost" data-a="toggleBio">Fingerprint unlock: ${D.bio ? 'On' : 'Off'}</button>` : ''}
+  ${D.pin ? '<button class="danger" data-a="removePin">Turn PIN off</button>' : ''}<span class="muted">If you forget the PIN, you must clear the app data, which erases everything on this phone.</span></div>`];
+SCREENS.appearance = () => ['Appearance', `<div class="card"><b>Theme</b>${chipRow('themeMode', [['dark', 'Dark'], ['light', 'Light']], theme.mode)}
+    <div class="swatches">${Object.entries(ACCENTS).map(([k, [c]]) => `<button aria-label="${k}" class="${theme.accent === k ? 'on' : ''}" style="background:${c}" data-a="accent" data-v="${k}"></button>`).join('')}</div></div>
+  <div class="card"><b>Language · اللغة</b>${chipRow('lang', [['en', 'English'], ['ar', 'العربية']], LANG)}</div>`];
+SCREENS.notify = () => {
+  const reopen = window.Android && Android.canReopen;
+  return ['Notifications', `<div class="group">${toggle('toggleRemind', 'Reminders', 'For debts and bills that are due', D.remind)}
+    ${reopen ? toggle('askReopen', 'Open after updating', 'Needs the display over other apps permission', Android.canReopen()) : ''}</div>
+    ${version() ? '<button class="ghost" data-a="checkUpdate">Check for updates</button>' : ''}`];
 };
 MAIN.splice(0, MAIN.length, 'home', 'stats', 'debts', 'tools', 'login', 'welcome');
 const TAB = { goals: 'tools', goalform: 'tools', count: 'tools', debtform: 'debts', loans: 'debts', loanform: 'debts' };
@@ -250,7 +265,7 @@ window.goBack = () => {
   if (!locked && V.screen === 'tx' && V.pocketOpen) { V.pocketOpen = false; render(); return true; }
   if (!locked && !stage && V.screen === 'home' && V.curOpen) { V.curOpen = false; render(); return true; }
   if (!locked && !stage && V.screen === 'tx' && V.step === 2 && !V.id) { V.step = 1; render(); return true; }
-  const parent = { count: 'tools', goals: 'tools', budgets: 'tools', recurring: 'tools', cats: 'tools', customize: 'home', tools: 'home' }[V.screen];
+  const parent = { count: 'tools', goals: 'tools', budgets: 'tools', recurring: 'tools', security: 'settings', appearance: 'settings', notify: 'settings', cats: 'tools', customize: 'home', tools: 'home' }[V.screen];
   if (!locked && !party && !stage && D.ready && parent) { go(parent); return true; }
   return backBefore3();
 };

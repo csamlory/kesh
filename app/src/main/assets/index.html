@@ -225,6 +225,9 @@ nav button.on svg{animation:hop .4s cubic-bezier(.2,1.6,.4,1)}
 @keyframes ripple{from{opacity:.45}to{opacity:0;transform:scale(5)}}
 @media (prefers-reduced-motion:reduce){.ripple{display:none}}
 @media (max-height:690px){.amount header{padding-block:8px}.amount .entry{gap:6px}.amount .figure{min-height:64px}.figure input{font-size:46px;min-height:52px}.amount .pad button{min-height:52px;font-size:30px}}
+.group{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;flex-shrink:0}
+.item{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 16px;text-align:start}.item+.item{border-top:1px solid var(--line)}
+.item small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.version{text-align:center}
 </style>
 </head>
 <body>
