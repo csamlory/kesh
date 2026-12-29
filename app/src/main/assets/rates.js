@@ -3,6 +3,7 @@
 const SQUARE = { EUR: 277, USD: 251, GBP: 315, SAR: 67 };
 const SIGN = { EUR: '€', USD: '$', GBP: '£', SAR: 'SAR' };
 const LIVE = 'kesh.live';
+const CURNAME = { DA: 'Algerian dinar', EUR: 'Euro', USD: 'US dollar', GBP: 'British pound', SAR: 'Saudi riyal' };
 let live = null, fetching = false, viewing = '';
 try { live = JSON.parse(localStorage.getItem(LIVE)); } catch (e) {}
 
@@ -36,12 +37,16 @@ SCREENS.home = () => {
   let result;
   try { result = homeBeforeRates(); } finally { viewing = ''; }
   let [t, body] = result;
-  if (view && !D.hide) body = body.replace(/<div class="amt">[\s\S]*?<\/div>/, `<div class="amt">${(total() / rateOf(view)).toLocaleString('en-US', { maximumFractionDigits: 2 })} <em>${SIGN[view]}</em></div>`);
-  const switcher = `<div class="cur">${['DA', ...CURRENCIES].map((c) => `<button class="${(view || 'DA') === c ? 'on' : ''}" data-a="view" data-v="${c}">${c}</button>`).join('')}</div>
-    ${view ? `<span class="muted" style="text-align:center">1 ${view} = ${rateOf(view)} DA · ${official() ? 'Official rate' : 'Parallel market'}</span>` : ''}`;
-  return [t, body.replace('<div class="actions">', switcher + '<div class="actions">')];
+  // The currency beside the balance is a button that opens the list.
+  const shown = !view || D.hide ? null : (total() / rateOf(view)).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const list = V.curOpen ? `<div class="curlist">${['DA', ...CURRENCIES].map((c) => `<button class="${(view || 'DA') === c ? 'on' : ''}" data-a="view" data-v="${c}"><b>${c}</b><span>${CURNAME[c]}</span></button>`).join('')}</div>` : '';
+  body = body.replace(/<div class="amt">([\s\S]*?) <em>DA<\/em><\/div>/, (all, amount) => `<div class="amt">${shown ?? amount} <button class="curbtn" aria-expanded="${!!V.curOpen}" data-a="curList"><em>${view ? SIGN[view] : 'DA'}</em><i>▾</i></button></div>${list}`);
+  const note = view ? `<span class="muted" style="text-align:center">1 ${view} = ${rateOf(view)} DA · ${official() ? 'Official rate' : 'Parallel market'}</span>` : '';
+  return [t, body.replace('<div class="actions">', note + '<div class="actions">')];
 };
+ACTIONS.curList = () => { V.curOpen = !V.curOpen; };
 ACTIONS.view = (v) => {
+  V.curOpen = false;
   if (v !== 'DA' && !rateOf(v)) { refreshRates(true); return; }
   D.view = v; save();
 };

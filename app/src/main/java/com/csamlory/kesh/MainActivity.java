@@ -262,6 +262,17 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public boolean canReopen() {
+            return android.provider.Settings.canDrawOverlays(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void askReopen() {
+            runOnUiThread(() -> startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:" + getPackageName()))));
+        }
+
+        @JavascriptInterface
         public String takeScreen() {
             String wanted = screen;
             screen = "";

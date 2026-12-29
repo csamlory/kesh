@@ -77,6 +77,15 @@ function fromNotification() {
 const settingsBeforeUpdate = SCREENS.settings;
 SCREENS.settings = () => { const [t, body] = settingsBeforeUpdate(); return [t, body + (version() ? `<button class="ghost" data-a="checkUpdate">Check for updates · version ${esc(versionText())}</button>` : '')]; };
 
+const settingsBeforeReopen = SCREENS.settings;
+SCREENS.settings = () => {
+  const [t, body] = settingsBeforeReopen();
+  if (!window.Android || !Android.canReopen) return [t, body];
+  return [t, `${body}<div class="card"><b>Reopen after updating</b><span class="muted">Android asks for the permission to display over other apps before an app may open itself.</span>
+    <button class="ghost" data-a="askReopen">${Android.canReopen() ? 'Automatic reopening: On' : 'Turn on automatic reopening'}</button></div>`];
+};
+ACTIONS.askReopen = () => { Android.askReopen(); };
+
 const renderBeforeUpdate = render;
 render = () => {
   renderBeforeUpdate();
