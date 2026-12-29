@@ -45,6 +45,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> picker;
     private String screen = "";
     private WebView report;
+    private Uri shot;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -65,8 +66,18 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (picker != null) picker.onReceiveValue(null);
                 picker = callback;
+                shot = null;
                 try {
-                    startActivityForResult(params.createIntent(), PICK);
+                    Intent intent = params.createIntent();
+                    if (params.isCaptureEnabled()) {
+                        java.io.File file = new java.io.File(getCacheDir(), "receipt.jpg");
+                        shot = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, "com.csamlory.kesh.files", file);
+                        intent = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE)
+                                .putExtra(android.provider.MediaStore.EXTRA_OUTPUT, shot)
+                                .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                        intent.setClipData(android.content.ClipData.newRawUri("", shot));
+                    }
+                    startActivityForResult(intent, PICK);
                 } catch (android.content.ActivityNotFoundException e) {
                     picker = null;
                     return false;
@@ -81,6 +92,7 @@ public class MainActivity extends Activity {
         UpdateJob.schedule(this);
         PushService.subscribe();
         ReminderJob.schedule(this);
+        LoanJob.schedule(this);
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 1);
@@ -262,6 +274,24 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void setSession(String json) {
+            LoanJob.store(MainActivity.this, json);
+        }
+
+        @JavascriptInterface
+        public void setBars(String color, boolean light) {
+            runOnUiThread(() -> {
+                int c = android.graphics.Color.parseColor(color);
+                getWindow().setStatusBarColor(c);
+                getWindow().setNavigationBarColor(c);
+                web.setBackgroundColor(c);
+                int flags = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                android.view.View root = getWindow().getDecorView();
+                root.setSystemUiVisibility(light ? root.getSystemUiVisibility() | flags : root.getSystemUiVisibility() & ~flags);
+            });
+        }
+
+        @JavascriptInterface
         public boolean canReopen() {
             return android.provider.Settings.canDrawOverlays(MainActivity.this);
         }
@@ -326,7 +356,9 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int request, int result, Intent intent) {
         super.onActivityResult(request, result, intent);
         if (request == PICK) {
-            if (picker != null) picker.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, intent));
+            Uri[] chosen = shot == null ? WebChromeClient.FileChooserParams.parseResult(result, intent)
+                    : result == RESULT_OK ? new Uri[] {shot} : null;
+            if (picker != null) picker.onReceiveValue(chosen);
             picker = null;
             return;
         }

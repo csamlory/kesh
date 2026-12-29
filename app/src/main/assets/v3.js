@@ -1,0 +1,227 @@
+// Kesh 3: new navigation and home, keypad entry with your own categories, trends, receipts and themes.
+
+/* ---------- themes (per phone) ---------- */
+const THEME = 'kesh.theme';
+const ACCENTS = { purple: ['#6A3DF0', '#9B72FF', '#241845'], blue: ['#2563EB', '#5B93FF', '#132444'], teal: ['#0D8A7B', '#27B7A4', '#0E2E2B'], orange: ['#D9601A', '#F5893F', '#3A2010'], pink: ['#C93577', '#EC66A1', '#3B1428'] };
+let theme = { mode: 'dark', accent: 'purple' };
+try { theme = { ...theme, ...JSON.parse(localStorage.getItem(THEME)) }; } catch (e) {}
+function applyTheme() {
+  const root = document.documentElement, [acc, acc2, tint] = ACCENTS[theme.accent] || ACCENTS.purple, light = theme.mode === 'light';
+  root.dataset.theme = light ? 'light' : 'dark';
+  root.style.setProperty('--acc', acc);
+  root.style.setProperty('--acc2', light ? acc : acc2);
+  root.style.setProperty('--tint', light ? acc + '1A' : tint);
+  if (window.Android && Android.setBars) Android.setBars(light ? '#F5F4F9' : '#0E0E12', light);
+}
+ACTIONS.themeMode = (v) => { theme.mode = v; localStorage.setItem(THEME, JSON.stringify(theme)); applyTheme(); };
+ACTIONS.accent = (v) => { theme.accent = v; localStorage.setItem(THEME, JSON.stringify(theme)); applyTheme(); };
+
+/* ---------- your own categories ---------- */
+const BUILTIN = { out: [...CATS.out], in: [...CATS.in] };
+const CAT_ICONS = ['food', 'car', 'bill', 'bag', 'fun', 'work', 'gift', 'heart', 'house', 'phone', 'plane', 'cap', 'game', 'shield', 'laptop', 'dots'];
+const CAT_COLORS = ['#FFB26B', '#6BC5FF', '#FF8FA8', '#FF9DE2', '#FFD966', '#72E0A8', '#C3AEFF', '#9FB4FF'];
+function syncCats() {
+  ['out', 'in'].forEach((type) => {
+    CATS[type] = [...BUILTIN[type].filter((c) => c !== 'Other'), ...D.cats.filter((c) => c.type === type).map((c) => c.name), 'Other'];
+  });
+  D.cats.forEach((c) => (STYLE[c.name] = [CAT_ICONS.includes(c.icon) ? c.icon : 'dots', CAT_COLORS.includes(c.color) ? c.color : CAT_COLORS[0]]));
+}
+SCREENS.cats = () => {
+  V.ctype = V.ctype || 'out'; V.cicon = V.cicon || 'dots';
+  return ['My categories', `${chips('ctype', [['out', 'Expense'], ['in', 'Income']], V.ctype)}
+    ${D.cats.filter((c) => c.type === V.ctype).map((c) => `<div class="card"><div class="row"><span class="ic" style="color:${styleOf(c.name)[1]}">${svg(styleOf(c.name)[0])}</span><b class="grow">${esc(c.name)}</b><button class="danger" data-a="deleteCat" data-v="${c.id}">Delete</button></div></div>`).join('')}
+    <div class="card"><b>New category</b>${field('catname', 'Category name')}<div class="icons">${CAT_ICONS.map((i) => `<button class="${V.cicon === i ? 'on' : ''}" aria-label="${i}" data-a="catIcon" data-v="${i}">${svg(i)}</button>`).join('')}</div><button class="btn" data-a="addCat">Add category</button></div>`];
+};
+ACTIONS.catIcon = (v) => { V.cicon = v; };
+ACTIONS.addCat = () => {
+  const name = val('catname').trim();
+  if (!name) return toast('Enter a name');
+  if ([...CATS.out, ...CATS.in, 'Debt', 'Adjustment'].some((c) => c.toLowerCase() === name.toLowerCase())) return toast('That name is taken');
+  D.cats.push({ id: nextId(), name, type: V.ctype, icon: V.cicon, color: CAT_COLORS[D.cats.length % CAT_COLORS.length] });
+  V.catname = ''; const box = document.getElementById('catname'); if (box) box.value = '';
+  syncCats(); save();
+};
+ACTIONS.deleteCat = (v) => { D.cats = D.cats.filter((c) => c.id !== +v); syncCats(); save(); };
+
+/* ---------- receipt photos: kept on this phone only, outside the synced data ---------- */
+const photos = new Promise((resolve, reject) => {
+  const open = indexedDB.open('kesh-receipts', 1);
+  open.onupgradeneeded = () => open.result.createObjectStore('r');
+  open.onsuccess = () => resolve(open.result);
+  open.onerror = reject;
+});
+const store = async (mode, run) => {
+  const db = await photos;
+  return new Promise((resolve, reject) => { const q = run(db.transaction('r', mode).objectStore('r')); q.onsuccess = () => resolve(q.result); q.onerror = reject; });
+};
+const receiptInput = (camera) => {
+  const el = document.createElement('input');
+  el.type = 'file'; el.accept = 'image/*'; el.hidden = true; el.id = camera ? 'cameraFile' : 'receiptFile';
+  if (camera) el.setAttribute('capture', 'environment');
+  document.body.appendChild(el);
+  el.addEventListener('change', async () => {
+    if (!el.files[0]) return;
+    try {
+      const image = await readPicture(el.files[0]);
+      const scale = Math.min(1, 1000 / Math.max(image.naturalWidth, image.naturalHeight)), canvas = document.createElement('canvas');
+      canvas.width = Math.round(image.naturalWidth * scale); canvas.height = Math.round(image.naturalHeight * scale);
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+      const key = 'r' + Date.now();
+      await store('readwrite', (s) => s.put(canvas.toDataURL('image/jpeg', 0.7), key));
+      if (!locked) keep();
+      V.rc = key; render();
+    } catch (e) { toast('Could not read that picture. Try another one.'); }
+  });
+  return el;
+};
+const gallery = receiptInput(false), camera = receiptInput(true);
+ACTIONS.addReceipt = (v) => { const el = v === 'camera' ? camera : gallery; el.value = ''; el.click(); };
+ACTIONS.dropReceipt = () => { V.rc = ''; };
+const showReceipt = () => {
+  const img = document.getElementById('receipt');
+  if (img) store('readonly', (s) => s.get(V.rc)).then((data) => { if (data) img.src = data; else img.alt = tr('The photo is on the phone that took it'); });
+};
+
+/* ---------- entering a transaction with a keypad ---------- */
+SCREENS.tx = () => {
+  V.date = V.date || today();
+  const cats = [...new Set([...CATS[V.type], V.cat])];
+  return [V.id ? 'Edit transaction' : V.type === 'in' ? 'Add money' : 'Add expense', `${chips('type', [['out', 'Expense'], ['in', 'Income']], V.type)}
+    <input id="amt" class="big" aria-label="Amount (DA)" placeholder="0" inputmode="none" value="${esc(V.amt ?? '')}">
+    <div class="catgrid">${cats.map((c) => { const [icon, color] = styleOf(c); return `<button class="${c === V.cat ? 'on' : ''}" data-a="set" data-k="cat" data-v="${esc(c)}"><i style="color:${color};background:${color}22">${svg(icon)}</i><span>${esc(c)}</span></button>`; }).join('')}
+      <button data-a="go" data-v="cats"><i>${svg('plus')}</i><span>New</span></button></div>
+    <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '00', 0, '⌫'].map((k) => `<button data-a="pad" data-v="${k}">${k}</button>`).join('')}</div>
+    <button class="btn" data-a="saveTx">Save</button>
+    <span class="muted">Pocket</span>${pocketChips('pid', V.pid)}
+    <input id="note" aria-label="Note" placeholder="Note (optional)" maxlength="80" value="${esc(V.note ?? '')}">${dateField('date', 'Date', `max="${today()}"`)}
+    <div class="card"><b>Receipt</b>${V.rc ? '<img id="receipt" class="receipt" alt=""><button class="danger" data-a="dropReceipt">Remove photo</button>'
+      : '<div class="two"><button class="ghost" data-a="addReceipt" data-v="camera">Take a photo</button><button class="ghost" data-a="addReceipt" data-v="gallery">From gallery</button></div>'}</div>
+    ${V.id ? `<button class="ghost" data-a="repeatTx">Repeat this today</button><button class="danger" data-a="deleteTx">${armed === 'tx' ? 'Tap again to delete' : 'Delete transaction'}</button>` : ''}`];
+};
+ACTIONS.pad = (k) => {
+  const old = String(V.amt || '').replace(/\D/g, '');
+  V.amt = (k === '⌫' ? old.slice(0, -1) : (old + k).replace(/^0+/, '')).slice(0, 10);
+  const box = document.getElementById('amt'); if (box) box.value = V.amt;
+};
+const editTxBefore = ACTIONS.editTx;
+ACTIONS.editTx = (v) => { editTxBefore(v); V.rc = D.txs.find((x) => x.id === +v).rc || ''; };
+const saveTxBefore = ACTIONS.saveTx;
+ACTIONS.saveTx = () => {
+  const id = V.id, rc = V.rc || '', newest = D.seq;
+  saveTxBefore();
+  if (V.screen !== 'home') return;
+  const t = D.txs.find((x) => x.id === (id || newest));
+  if (t) { t.rc = rc; save(); }
+};
+
+/* ---------- trends ---------- */
+const real = (t) => t.cat !== 'Debt' && t.cat !== 'Adjustment';
+const inMonth = (t, offset) => { const now = new Date(), m = new Date(now.getFullYear(), now.getMonth() - offset, 1), d = new Date(t.at); return d.getMonth() === m.getMonth() && d.getFullYear() === m.getFullYear(); };
+const monthSum = (offset, sign) => D.txs.filter((t) => real(t) && t.v * sign > 0 && inMonth(t, offset)).reduce((a, t) => a + Math.abs(t.v), 0);
+function forecast() {
+  const now = new Date(), end = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime();
+  const left = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
+  // Recurring items are counted on their own date, so they stay out of the daily average.
+  const names = new Set(D.recur.map((r) => r.name));
+  const usual = D.txs.filter((t) => real(t) && t.v < 0 && inMonth(t, 0) && !names.has(t.title)).reduce((a, t) => a - t.v, 0) / now.getDate();
+  const coming = D.recur.filter((r) => r.next < end).reduce((a, r) => a + r.v, 0);
+  return Math.round(total() - usual * left + coming);
+}
+const statsBeforeTrends = SCREENS.stats;
+SCREENS.stats = () => {
+  const [t, body] = statsBeforeTrends(), now = new Date();
+  const months = [5, 4, 3, 2, 1, 0].map((o) => ({ label: new Date(now.getFullYear(), now.getMonth() - o, 1).toLocaleDateString('en-GB', { month: 'short' }), in: monthSum(o, 1), out: monthSum(o, -1) }));
+  const max = Math.max(1, ...months.flatMap((m) => [m.in, m.out]));
+  const cats = {};
+  D.txs.filter((x) => real(x) && x.v < 0).forEach((x) => [0, 1].forEach((o) => { if (inMonth(x, o)) { cats[x.cat] = cats[x.cat] || [0, 0]; cats[x.cat][o] -= x.v; } }));
+  return [t, `<div class="card"><span class="muted">Expected balance at the end of the month</span><b style="font-size:26px">${money(forecast())}</b><span class="muted">Based on this month's daily spending and your recurring items.</span></div>
+    <div class="card"><b>Last 6 months</b><div class="months">${months.map((m) => `<div><span><i style="height:${m.in / max * 100}%;background:#72E0A8"></i><i style="height:${m.out / max * 100}%;background:var(--acc2)"></i></span><small>${m.label}</small></div>`).join('')}</div>
+      <div class="legend"><span><i style="background:#72E0A8"></i>Income</span><span><i style="background:var(--acc2)"></i>Spent</span></div></div>
+    ${body}${Object.keys(cats).length ? `<span class="section">COMPARED WITH LAST MONTH</span><div class="card">${Object.entries(cats).map(([c, [a, b]]) => `<div class="row"><b class="grow">${esc(c)}</b><span class="muted">${money(b)} → ${money(a)}</span><b style="color:${a > b ? '#FF8FA8' : '#72E0A8'}">${a > b ? '▲' : a < b ? '▼' : '='}</b></div>`).join('')}</div>` : ''}`];
+};
+
+/* ---------- home with cards you choose ---------- */
+const CARDS = { quick: 'Quick expenses', pockets: 'Pockets', safe: 'Safe to spend today', month: 'This month', goal: 'Closest goal', recent: 'Recent transactions' };
+const shows = (card) => D.cards[card] !== false;
+SCREENS.home = () => {
+  const view = CURRENCIES.includes(D.view) && rateOf(D.view) ? D.view : '';
+  viewing = view;
+  try {
+    const amountText = D.hide ? '•••••' : view ? (total() / rateOf(view)).toLocaleString('en-US', { maximumFractionDigits: 2 }) : total().toLocaleString('en-US');
+    const list = V.curOpen ? `<div class="curlist">${['DA', ...CURRENCIES].map((c) => `<button class="${(view || 'DA') === c ? 'on' : ''}" data-a="view" data-v="${c}"><b>${c}</b><span>${CURNAME[c]}</span></button>`).join('')}</div>` : '';
+    const asks = incoming().length, soon = isoDay(Date.now() + 3 * 864e5), due = D.debts.filter((d) => d.due && d.due <= soon).length;
+    const goal = D.goals.filter((x) => x.have < x.need).sort((a, b) => b.have / b.need - a.have / a.need)[0];
+    const alert = (screen, icon, text) => `<button class="row card goal alert" data-a="go" data-v="${screen}"><span class="ic">${svg(icon)}</span><b class="grow">${text}</b><b>›</b></button>`;
+    const pocketCard = (p) => `<button data-a="open" data-v="${p.id}"><span class="badge">${svg(p === D.pockets[0] ? 'wallet' : p === D.pockets[1] ? 'house' : 'cash')}</span>
+      <span class="grow"><b>${esc(p.name)}</b><small>POCKET</small></span><div>${money(p.v)}</div></button>`;
+    const parts = {
+      quick: D.quick.length ? `<div class="chips">${D.quick.map((q) => `<button data-a="useQuick" data-v="${q.id}">${esc(q.name)} ${money(q.v)}</button>`).join('')}</div>` : '',
+      pockets: `<div class="pockets">${D.pockets.map(pocketCard).join('')}<button class="new" data-a="go" data-v="newpocket">+ New pocket</button></div>`,
+      safe: `<div class="card"><div class="row"><span class="muted">Safe to spend today</span><b>${money(safeToday())}</b></div></div>`,
+      month: `<div class="two"><div class="white">Income<br><b>${money(monthSum(0, 1))}</b></div><div class="purple">Spent<br><b>${money(monthSum(0, -1))}</b></div></div>`,
+      goal: goal ? `<button class="row card goal" data-a="go" data-v="goals"><span class="ic">${svg(goalIcon(goal))}</span><span class="grow"><b>${esc(goal.name)}</b><br><span class="muted">${num(goal.need - goal.have)} left</span></span><b>›</b></button>` : '',
+      recent: `<div class="row"><span class="section">RECENT TRANSACTIONS</span><button class="link" data-a="go" data-v="history">See all</button></div><div class="card">${D.txs.slice(0, 5).map(txRow).join('') || '<span class="muted">No activity yet.</span>'}</div>`
+    };
+    return ['My cash account', `<div class="total"><span class="tag">TOTAL BALANCE</span>
+        <div class="amt">${amountText} <button class="curbtn" aria-expanded="${!!V.curOpen}" data-a="curList"><em>${view ? SIGN[view] : 'DA'}</em><i>▾</i></button></div>${list}
+        <span class="muted">Free to spend: ${money(total() - reserved())}</span></div>
+      ${view ? `<span class="muted" style="text-align:center">1 ${view} = ${rateOf(view)} DA · ${official() ? 'Official rate' : 'Parallel market'}</span>` : ''}
+      <div class="actions">${[['add', 'plus', 'Add money'], ['spend', 'out', 'Spend'], ['move', 'swap', 'Move']].map(([sc, i, l]) => `<button data-a="go" data-v="${sc}"><i>${svg(i)}</i>${l}</button>`).join('')}</div>
+      ${asks ? alert('loans', 'swap', `${asks} loan request(s) for you`) : ''}${due ? alert('debts', 'user', `${due} debt(s) due soon or overdue`) : ''}
+      ${Object.keys(CARDS).filter(shows).map((k) => parts[k]).join('')}
+      ${auth ? `<button class="link" data-a="go" data-v="account" id="sync">${syncText()}</button>` : ''}
+      <button class="link" data-a="go" data-v="customize">Customise this screen</button>`];
+  } finally { viewing = ''; }
+};
+SCREENS.customize = () => ['Home screen', `<span class="muted">Choose what appears on the home screen.</span>
+  ${Object.entries(CARDS).map(([k, label]) => `<button class="row card goal" data-a="toggleCard" data-v="${k}"><b class="grow">${label}</b><span class="switch ${shows(k) ? 'on' : ''}"></span></button>`).join('')}`];
+ACTIONS.toggleCard = (v) => { D.cards[v] = !shows(v); save(); };
+
+/* ---------- navigation ---------- */
+const link3 = (screen, label, icon) => `<button class="tile" data-a="go" data-v="${screen}"><span class="ic">${svg(icon)}</span><b>${label}</b></button>`;
+SCREENS.tools = () => ['Tools', `<div class="tiles">${link3('goals', 'Goals', 'target')}${link3('count', 'Cash counter', 'cash')}${link3('budgets', 'Budgets', 'chart')}${link3('recurring', 'Bills and subscriptions', 'swap')}
+  ${link3('quick', 'Quick expenses', 'plus')}${link3('circles', 'Savings circles', 'user')}${link3('currency', 'Currencies', 'wallet')}${link3('worth', 'Net worth', 'shield')}
+  ${link3('calc', 'Calculators', 'bill')}${link3('split', 'Split a bill', 'food')}${link3('cats', 'My categories', 'dots')}${link3('export', 'Export to Excel (CSV)', 'out')}
+  <button class="tile" data-a="printReport"><span class="ic">${svg('gift')}</span><b>Monthly report (PDF)</b></button></div>`];
+const settingsBefore3 = SCREENS.settings;
+SCREENS.settings = () => {
+  const [t, body] = settingsBefore3();
+  return [t, `${body}<div class="card"><b>Appearance</b><div class="chips">${[['dark', 'Dark'], ['light', 'Light']].map(([m, l]) => `<button class="${theme.mode === m ? 'on' : ''}" data-a="themeMode" data-v="${m}">${l}</button>`).join('')}</div>
+    <div class="swatches">${Object.entries(ACCENTS).map(([k, [c]]) => `<button aria-label="${k}" class="${theme.accent === k ? 'on' : ''}" style="background:${c}" data-a="accent" data-v="${k}"></button>`).join('')}</div></div>`];
+};
+MAIN.splice(0, MAIN.length, 'home', 'stats', 'debts', 'tools', 'login', 'welcome');
+const TAB = { goals: 'tools', goalform: 'tools', count: 'tools', debtform: 'debts', loans: 'debts', loanform: 'debts' };
+const renderBefore3 = render;
+render = () => {
+  renderBefore3();
+  if (locked) return;
+  const nav = document.querySelector('nav');
+  if (nav) {
+    const current = TAB[V.screen] || V.screen;
+    const tab = (s, i, l) => `<button class="${current === s ? 'on' : ''}" data-a="go" data-v="${s}">${svg(i)}<span>${l}</span></button>`;
+    nav.innerHTML = tab('home', 'home', 'Home') + tab('stats', 'chart', 'Insights') + `<button class="plus" aria-label="New transaction" data-a="go" data-v="spend">${svg('plus')}</button>` + tab('debts', 'user', 'Debts') + tab('tools', 'tools', 'Tools');
+  }
+  if (V.screen === 'tx') showReceipt();
+  publishSession();
+};
+const backBefore3 = window.goBack;
+window.goBack = () => {
+  const parent = { count: 'tools', goals: 'tools', budgets: 'tools', recurring: 'tools', cats: 'tools', customize: 'home', tools: 'home' }[V.screen];
+  if (!locked && !party && !stage && D.ready && parent) { go(parent); return true; }
+  return backBefore3();
+};
+
+/* ---------- loan requests while the app is closed ---------- */
+let session = null;
+function publishSession() {
+  if (!window.Android || !Android.setSession) return;
+  const next = auth ? JSON.stringify({ apiKey: cloud.apiKey, projectId: cloud.projectId, uid: auth.uid, refreshToken: auth.refreshToken, title: tr('You have a new loan request'), text: tr('Tap to open') }) : '';
+  if (next !== session) Android.setSession((session = next));
+}
+
+applyTheme();
+syncCats();
+// Data replaced by a restore or a sync brings its own categories.
+const cleanBefore3 = clean;
+clean = (d) => { const out = cleanBefore3(d); setTimeout(syncCats); return out; };
+render();

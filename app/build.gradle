@@ -1,5 +1,6 @@
 plugins { id "com.android.application" }
 dependencies {
+    implementation "androidx.core:core:1.13.1"
     implementation "com.google.firebase:firebase-auth:23.1.0"
     implementation "com.google.firebase:firebase-messaging:24.1.0"
     implementation "com.google.android.gms:play-services-auth:21.3.0"
@@ -12,8 +13,8 @@ android {
         minSdk 26
         targetSdk 34
         versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as int)
-        // Build 11 is shown as 2.2, and each later build counts up from there.
-        versionName("2." + (((System.getenv("GITHUB_RUN_NUMBER") ?: "11") as int) - 9))
+        // Build 20 is shown as 3.0, and each later build counts up from there.
+        versionName("3." + (((System.getenv("GITHUB_RUN_NUMBER") ?: "20") as int) - 20))
     }
     // Fixed key so that new builds install over old ones and keep the data.
     signingConfigs {

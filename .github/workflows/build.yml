@@ -19,13 +19,13 @@ jobs:
           gradle-version: "8.11.1"
       - run: gradle :app:assembleDebug --no-daemon
       - run: cp app/build/outputs/apk/debug/app-debug.apk kesh.apk
-      - run: gh release create "v${GITHUB_RUN_NUMBER}" kesh.apk --title "Kesh 2.$((GITHUB_RUN_NUMBER - 9))" --notes "$(git log -1 --pretty=%s)" --latest
+      - run: gh release create "v${GITHUB_RUN_NUMBER}" kesh.apk --title "Kesh 3.$((GITHUB_RUN_NUMBER - 20))" --notes "$(git log -1 --pretty=%s)" --latest
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Notify installed apps
         continue-on-error: true
         run: |
-          export CODE="$GITHUB_RUN_NUMBER" NAME="Kesh 2.$((GITHUB_RUN_NUMBER - 9))" NOTES="$(git log -1 --pretty=%s)"
+          export CODE="$GITHUB_RUN_NUMBER" NAME="Kesh 3.$((GITHUB_RUN_NUMBER - 20))" NOTES="$(git log -1 --pretty=%s)"
           python3 .github/notify.py
         env:
           SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

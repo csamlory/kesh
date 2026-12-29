@@ -12,19 +12,21 @@ function clean(d) {
   const list = (a) => (Array.isArray(a) ? a : []);
   const out = { ...fresh(), ...d };
   out.pockets = list(d.pockets).map((p) => ({ id: n(p.id), name: s(p.name), v: n(p.v) }));
-  out.txs = list(d.txs).map((t) => ({ id: n(t.id), title: s(t.title), cat: s(t.cat), v: n(t.v), pid: n(t.pid), at: n(t.at), note: s(t.note) }));
+  out.txs = list(d.txs).map((t) => ({ id: n(t.id), title: s(t.title), cat: s(t.cat), v: n(t.v), pid: n(t.pid), at: n(t.at), note: s(t.note), rc: s(t.rc) }));
   out.goals = list(d.goals).map((g) => ({ id: n(g.id), name: s(g.name), need: n(g.need), have: n(g.have), icon: s(g.icon), deadline: isoText(g.deadline) }));
   out.debts = list(d.debts).map((x) => ({ id: n(x.id), who: s(x.who), v: n(x.v), at: n(x.at), orig: n(x.orig), due: isoText(x.due),
     log: list(x.log).map((p) => ({ a: n(p.a), at: n(p.at) })) }));
   out.assets = list(d.assets).map((a) => ({ id: n(a.id), name: s(a.name), v: n(a.v) }));
   out.recur = list(d.recur).map((r) => ({ id: n(r.id), name: s(r.name), cat: s(r.cat), v: n(r.v), pid: n(r.pid), day: n(r.day), next: n(r.next) }));
-  out.budgets = Object.fromEntries(Object.entries(d.budgets || {}).filter(([k]) => CATS.out.includes(k)).map(([k, v]) => [k, n(v)]));
+  out.budgets = Object.fromEntries(Object.entries(d.budgets || {}).map(([k, v]) => [k, n(v)]));
   out.loanBook = Object.fromEntries(Object.entries(d.loanBook || {}).map(([k, v]) => [k, n(v)]));
   out.quick = list(d.quick).map((q) => ({ id: n(q.id), name: s(q.name), v: n(q.v), cat: s(q.cat), pid: n(q.pid) }));
   out.circles = list(d.circles).map((c) => ({ id: n(c.id), name: s(c.name), amount: n(c.amount), members: list(c.members).map(s), round: n(c.round) || 1, paid: list(c.paid).map(n) }));
   out.fx = list(d.fx).map((x) => ({ id: n(x.id), cur: s(x.cur), v: n(x.v) }));
   out.rates = Object.fromEntries(Object.entries(d.rates || {}).map(([k, v]) => [k, n(v)]));
   out.remind = d.remind !== false;
+  out.cats = list(d.cats).map((c) => ({ id: n(c.id), name: s(c.name), type: c.type === 'in' ? 'in' : 'out', icon: s(c.icon), color: s(c.color) }));
+  out.cards = Object.fromEntries(Object.entries(d.cards || {}).map(([k, v]) => [k, v !== false]));
   out.seq = n(d.seq) || 1;
   return out;
 }
