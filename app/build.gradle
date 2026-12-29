@@ -16,7 +16,7 @@ android {
         // The shown version lives in the VERSION file: alpha, then beta, then rc, then 1.0.0.
         versionName(rootProject.file("VERSION").text.trim())
     }
-    // A private key from the repository secrets signs the app when it is set; the old key is the fallback.
+    // The private key comes from the repository secrets; it is never stored in the repository.
     signingConfigs {
         debug {
             def secret = System.getenv("KEYSTORE_BASE64")
@@ -27,10 +27,8 @@ android {
                 storeFile file
                 storePassword System.getenv("KEYSTORE_PASSWORD")
                 keyPassword System.getenv("KEYSTORE_PASSWORD")
-            } else {
-                storeFile file("kesh.keystore")
-                storePassword "android"
-                keyPassword "android"
+            } else if (System.getenv("CI")) {
+                throw new GradleException("The KEYSTORE_BASE64 secret is missing")
             }
             keyAlias "kesh"
         }
