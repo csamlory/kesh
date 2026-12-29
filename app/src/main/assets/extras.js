@@ -20,6 +20,11 @@ function clean(d) {
   out.recur = list(d.recur).map((r) => ({ id: n(r.id), name: s(r.name), cat: s(r.cat), v: n(r.v), pid: n(r.pid), day: n(r.day), next: n(r.next) }));
   out.budgets = Object.fromEntries(Object.entries(d.budgets || {}).filter(([k]) => CATS.out.includes(k)).map(([k, v]) => [k, n(v)]));
   out.loanBook = Object.fromEntries(Object.entries(d.loanBook || {}).map(([k, v]) => [k, n(v)]));
+  out.quick = list(d.quick).map((q) => ({ id: n(q.id), name: s(q.name), v: n(q.v), cat: s(q.cat), pid: n(q.pid) }));
+  out.circles = list(d.circles).map((c) => ({ id: n(c.id), name: s(c.name), amount: n(c.amount), members: list(c.members).map(s), round: n(c.round) || 1, paid: list(c.paid).map(n) }));
+  out.fx = list(d.fx).map((x) => ({ id: n(x.id), cur: s(x.cur), v: n(x.v) }));
+  out.rates = Object.fromEntries(Object.entries(d.rates || {}).map(([k, v]) => [k, n(v)]));
+  out.remind = d.remind !== false;
   out.seq = n(d.seq) || 1;
   return out;
 }
@@ -183,6 +188,8 @@ const docUrl = () => `https://firestore.googleapis.com/v1/projects/${cloud.proje
 async function remote() {
   try {
     const doc = await call(docUrl(), { headers: { Authorization: 'Bearer ' + (await token()) } });
+    // The document may hold only the profile, before the first backup.
+    if (!doc.fields.data) return null;
     return { data: doc.fields.data.stringValue, updated: Number(doc.fields.updated.integerValue) };
   } catch (e) { if (e.status === 404) return null; throw e; }
 }
@@ -191,7 +198,7 @@ const snapshot = () => JSON.stringify({ ...D, pin: '', bio: false, hide: false }
 const dirty = () => auth.snap !== snapshot();
 async function put() {
   const updated = Date.now(), data = portable(), snap = snapshot();
-  await call(docUrl(), { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await token()) },
+  await call(docUrl() + '?updateMask.fieldPaths=data&updateMask.fieldPaths=updated', { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await token()) },
     body: JSON.stringify({ fields: { data: { stringValue: data }, updated: { integerValue: String(updated) } } }) });
   keepAuth({ ...auth, synced: updated, snap, auto: true });
 }

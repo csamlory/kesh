@@ -116,7 +116,7 @@ SCREENS.tools = () => ['Tools', `${toolLink('worth', 'Net worth', 'chart')}${too
 
 SCREENS.worth = () => {
   const owed = D.debts.filter((d) => d.v > 0).reduce((a, d) => a + d.v, 0) + sharedTotal(true), owe = -D.debts.filter((d) => d.v < 0).reduce((a, d) => a + d.v, 0) + sharedTotal(false);
-  const things = D.assets.reduce((a, x) => a + x.v, 0);
+  const things = D.assets.reduce((a, x) => a + x.v, 0) + fxTotal();
   const line = (l, v) => `<div class="row"><span class="muted">${l}</span><b>${money(v)}</b></div>`;
   return ['Net worth', `<div class="total"><span class="tag">NET WORTH</span><div class="amt">${money(total() + things + owed - owe)}</div></div>
     <div class="card">${line('Cash in pockets', total())}${line('Other assets', things)}${line('Owed to me', owed)}${line('I owe', -owe)}</div>

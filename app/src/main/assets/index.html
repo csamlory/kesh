@@ -33,7 +33,7 @@ input.big{min-height:76px;font-size:34px;font-weight:800;text-align:center;borde
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{flex:1 0 90px;min-height:44px;border-radius:22px;background:#231C38;font-weight:700}
 .chips button.on{background:#7C4DFF}
-.row{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;width:100%}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:start;width:100%}
 .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .total{text-align:center;padding:10px 0 4px}
@@ -43,7 +43,7 @@ input.big{min-height:76px;font-size:34px;font-weight:800;text-align:center;borde
 .actions button{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;font-weight:700}
 .actions i{width:54px;height:54px;border-radius:27px;background:#fff;color:#4B22C9;display:flex;align-items:center;justify-content:center}
 .pockets{display:flex;gap:12px;overflow-x:auto}
-.pockets>button{flex:0 0 180px;border-radius:24px;padding:18px;text-align:left;background:#231C38}
+.pockets>button{flex:0 0 180px;border-radius:24px;padding:18px;text-align:start;background:#231C38}
 .pockets>button:nth-child(3n+1){background:#6A3DF0}
 .pockets>button:nth-child(3n+2){background:#fff;color:#2A1470}
 .pockets>button.new{flex-basis:120px;background:none;border:2px dashed #4A3A85;color:#C3AEFF;font-weight:800;text-align:center}
@@ -139,7 +139,7 @@ select{min-width:0;width:100%;min-height:44px;border-radius:14px;background:#161
 .ring circle{stroke:#24242E}.ring circle+circle{stroke:#8F66FF;stroke-dasharray:679;transition:stroke-dashoffset .3s}
 .spin{position:absolute;inset:6px;border-radius:50%;border:10px solid #24242E;border-top-color:#C3AEFF;animation:spin 1s linear infinite}
 .float{position:relative;display:flex;animation:float 3s ease-in-out infinite}.float.off{filter:grayscale(1)}
-.news{align-self:stretch;margin-top:22px;background:#16161C;border:1px solid #2A2A35;border-radius:20px;padding:16px;text-align:left;display:flex;flex-direction:column;gap:10px;font-size:14px}
+.news{align-self:stretch;margin-top:22px;background:#16161C;border:1px solid #2A2A35;border-radius:20px;padding:16px;text-align:start;display:flex;flex-direction:column;gap:10px;font-size:14px}
 .news>b{font-size:12px;letter-spacing:1px;color:#8F8AA3}.news div{display:flex;gap:10px}.news i{color:#9B72FF;font-style:normal}
 .steps{align-self:stretch;margin-top:26px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px;font-weight:700;color:#8F8AA3}
 .steps span{display:flex;flex-direction:column;gap:8px}.steps i{height:6px;border-radius:3px;background:#24242E}
@@ -149,6 +149,8 @@ select{min-width:0;width:100%;min-height:44px;border-radius:14px;background:#161
 @keyframes spin{to{transform:rotate(360deg)}}
 input[type=date]{color-scheme:dark}
 .late{color:#FF8FA8;font-size:13px;font-weight:700}.card.alert{border-color:#FF8FA8}
+[dir=rtl] [data-a=back] svg{transform:scaleX(-1)}
+[dir=rtl] *{letter-spacing:0!important}
 </style>
 </head>
 <body>
@@ -157,6 +159,7 @@ input[type=date]{color-scheme:dark}
 <input id="photoFile" type="file" accept="image/*" hidden>
 <div id="toast" role="status"></div>
 <script src="config.js"></script>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 <script src="extras.js"></script>
 <script src="ui.js"></script>
@@ -164,5 +167,7 @@ input[type=date]{color-scheme:dark}
 <script src="profile.js"></script>
 <script src="features.js"></script>
 <script src="loans.js"></script>
+<script src="account.js"></script>
+<script src="more.js"></script>
 </body>
 </html>

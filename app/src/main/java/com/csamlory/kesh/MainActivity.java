@@ -43,6 +43,8 @@ public class MainActivity extends Activity {
     private Updater updater;
     private boolean openUpdate;
     private ValueCallback<Uri[]> picker;
+    private String screen = "";
+    private WebView report;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -74,9 +76,11 @@ public class MainActivity extends Activity {
         });
         setContentView(web);
         openUpdate = getIntent().getBooleanExtra("update", false);
+        screen = shortcut(getIntent());
         web.loadUrl("file:///android_asset/index.html");
         UpdateJob.schedule(this);
         PushService.subscribe();
+        ReminderJob.schedule(this);
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 1);
@@ -170,6 +174,12 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         if (intent.getBooleanExtra("update", false)) openUpdate = true;
+        screen = shortcut(intent);
+    }
+
+    private static String shortcut(Intent intent) {
+        String wanted = intent.getStringExtra("screen");
+        return "add".equals(wanted) || "spend".equals(wanted) ? wanted : "";
     }
 
     @Override
@@ -248,6 +258,39 @@ public class MainActivity extends Activity {
                 i.setType(type);
                 i.putExtra(Intent.EXTRA_TITLE, name);
                 startActivityForResult(i, SAVE);
+            });
+        }
+
+        @JavascriptInterface
+        public String takeScreen() {
+            String wanted = screen;
+            screen = "";
+            return wanted;
+        }
+
+        @JavascriptInterface
+        public void setWidget(String balance, String title, String add, String spend) {
+            BalanceWidget.update(MainActivity.this, balance, title, add, spend);
+        }
+
+        @JavascriptInterface
+        public void setReminders(String json) {
+            ReminderJob.store(MainActivity.this, json);
+        }
+
+        @JavascriptInterface
+        public void printReport(String html, String title) {
+            runOnUiThread(() -> {
+                // A separate view with scripts off holds the page while Android turns it into a PDF.
+                report = new WebView(MainActivity.this);
+                report.setWebViewClient(new android.webkit.WebViewClient() {
+                    @Override
+                    public void onPageFinished(WebView view, String url) {
+                        android.print.PrintManager printer = getSystemService(android.print.PrintManager.class);
+                        printer.print(title, view.createPrintDocumentAdapter(title), null);
+                    }
+                });
+                report.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
             });
         }
 
