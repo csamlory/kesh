@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="add" android:enabled="true" android:icon="@drawable/ic_stat" android:shortcutShortLabel="@string/shortcut_add">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.csamlory.kesh" android:targetClass="com.csamlory.kesh.MainActivity">
+            <extra android:name="screen" android:value="add" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="spend" android:enabled="true" android:icon="@drawable/ic_stat" android:shortcutShortLabel="@string/shortcut_spend">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.csamlory.kesh" android:targetClass="com.csamlory.kesh.MainActivity">
+            <extra android:name="screen" android:value="spend" />
+        </intent>
+    </shortcut>
+</shortcuts>

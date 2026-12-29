@@ -13,8 +13,8 @@ android {
         minSdk 26
         targetSdk 34
         versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as int)
-        // Build 20 is shown as 3.0, and each later build counts up from there.
-        versionName("3." + (((System.getenv("GITHUB_RUN_NUMBER") ?: "20") as int) - 20))
+        // The shown version lives in the VERSION file: alpha, then beta, then rc, then 1.0.0.
+        versionName(rootProject.file("VERSION").text.trim())
     }
     // Fixed key so that new builds install over old ones and keep the data.
     signingConfigs {

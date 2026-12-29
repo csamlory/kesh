@@ -231,6 +231,11 @@ nav button.on svg{animation:hop .4s cubic-bezier(.2,1.6,.4,1)}
 .group{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;flex-shrink:0}
 .item{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 16px;text-align:start}.item+.item{border-top:1px solid var(--line)}
 .item small{display:block;color:var(--muted);font-size:12px;margin-top:2px}.version{text-align:center}
+.often{flex-wrap:nowrap;overflow-x:auto;flex-shrink:0}.often button{flex:0 0 auto;padding:0 14px}
+.spark{width:100%;height:80px}.spark polyline{fill:none;stroke:var(--acc2);stroke-width:3;vector-effect:non-scaling-stroke}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.cal button{aspect-ratio:1;border-radius:12px;border:1px solid var(--line);font-weight:700}.cal button.on{outline:2px solid var(--text)}
+.weeks{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}.weeks button{aspect-ratio:1;border-radius:9px;border:1px solid var(--line);font-size:12px}.weeks button.on{background:var(--acc);color:#fff}
+.wrap-card{border-radius:24px;padding:22px;color:#fff;display:flex;flex-direction:column;gap:6px;flex-shrink:0}.wrap-card b{font-size:28px}
 </style>
 </head>
 <body>
@@ -251,5 +256,6 @@ nav button.on svg{animation:hop .4s cubic-bezier(.2,1.6,.4,1)}
 <script src="more.js"></script>
 <script src="rates.js"></script>
 <script src="v3.js"></script>
+<script src="plus.js"></script>
 </body>
 </html>

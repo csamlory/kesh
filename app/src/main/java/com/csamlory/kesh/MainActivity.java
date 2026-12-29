@@ -38,6 +38,8 @@ public class MainActivity extends Activity {
     private static final int OPEN = 2;
     private static final int GOOGLE = 3;
     private static final int PICK = 4;
+    private static final int VOICE = 5;
+    static boolean visible;
     private WebView web;
     private String backup = "";
     private Updater updater;
@@ -303,6 +305,25 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void listen(String language) {
+            runOnUiThread(() -> {
+                Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                        .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, language);
+                try {
+                    startActivityForResult(i, VOICE);
+                } catch (android.content.ActivityNotFoundException e) {
+                    android.widget.Toast.makeText(MainActivity.this, "Voice input is not available on this phone", android.widget.Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void setShake(int level) {
+            runOnUiThread(() -> ShakeService.set(MainActivity.this, level));
+        }
+
+        @JavascriptInterface
         public String takeScreen() {
             String wanted = screen;
             screen = "";
@@ -372,6 +393,11 @@ public class MainActivity extends Activity {
             }
             return;
         }
+        if (request == VOICE) {
+            java.util.ArrayList<String> heard = intent == null ? null : intent.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+            if (result == RESULT_OK && heard != null && !heard.isEmpty()) js("window.voiceResult && voiceResult(" + JSONObject.quote(heard.get(0)) + ")");
+            return;
+        }
         if (result != RESULT_OK || intent == null || intent.getData() == null) return;
         if (request == SAVE) {
             try (OutputStream out = getContentResolver().openOutputStream(intent.getData(), "wt")) {
@@ -394,6 +420,12 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        visible = true;
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         js("window.resumeApp && resumeApp()");
@@ -402,6 +434,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onStop() {
         super.onStop();
+        visible = false;
         js("window.lockApp && lockApp()");
     }
 
