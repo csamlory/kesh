@@ -83,28 +83,40 @@ const showReceipt = () => {
 };
 
 /* ---------- entering a transaction with a keypad ---------- */
+// Step 1 is only the amount; step 2 says what it was, where and when.
 SCREENS.tx = () => {
   V.date = V.date || today();
-  const cats = [...new Set([...CATS[V.type], V.cat])];
-  return [V.id ? 'Edit transaction' : V.type === 'in' ? 'Add money' : 'Add expense', `${chips('type', [['out', 'Expense'], ['in', 'Income']], V.type)}
-    <input id="amt" class="big" aria-label="Amount (DA)" placeholder="0" inputmode="none" value="${esc(V.amt ?? '')}">
+  const income = V.type === 'in', title = V.id ? 'Edit transaction' : income ? 'Add money' : 'Add expense';
+  if (V.step !== 2) return [title, `<div class="entry">${chips('type', [['out', 'Expense'], ['in', 'Income']], V.type)}
+    <div class="figure"><input id="amt" aria-label="Amount (DA)" placeholder="0" readonly value="${esc(V.amt ?? '')}"><span class="muted">DA</span></div>
+    <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '00', 0, '⌫'].map((k) => `<button data-a="pad" data-v="${k}">${k}</button>`).join('')}</div>
+    <button class="btn" data-a="toDetails">Next</button></div>`];
+  const cats = [...new Set([...CATS[V.type], V.cat])], yesterday = isoDay(Date.now() - 864e5);
+  return [title, `<button class="summary" data-a="toAmount"><b>${income ? '+' : '−'}${num(Number(V.amt || 0))}</b><span class="muted">Edit amount</span></button>
+    <input id="amt" type="hidden" value="${esc(V.amt ?? '')}">
+    <b>${income ? 'Where did it come from?' : 'What was it for?'}</b>
     <div class="catgrid">${cats.map((c) => { const [icon, color] = styleOf(c); return `<button class="${c === V.cat ? 'on' : ''}" data-a="set" data-k="cat" data-v="${esc(c)}"><i style="color:${color};background:${color}22">${svg(icon)}</i><span>${esc(c)}</span></button>`; }).join('')}
       <button data-a="go" data-v="cats"><i>${svg('plus')}</i><span>New</span></button></div>
-    <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '00', 0, '⌫'].map((k) => `<button data-a="pad" data-v="${k}">${k}</button>`).join('')}</div>
-    <button class="btn" data-a="saveTx">Save</button>
-    <span class="muted">Pocket</span>${pocketChips('pid', V.pid)}
-    <input id="note" aria-label="Note" placeholder="Note (optional)" maxlength="80" value="${esc(V.note ?? '')}">${dateField('date', 'Date', `max="${today()}"`)}
-    <div class="card"><b>Receipt</b>${V.rc ? '<img id="receipt" class="receipt" alt=""><button class="danger" data-a="dropReceipt">Remove photo</button>'
-      : '<div class="two"><button class="ghost" data-a="addReceipt" data-v="camera">Take a photo</button><button class="ghost" data-a="addReceipt" data-v="gallery">From gallery</button></div>'}</div>
+    <input id="note" aria-label="Note" placeholder="Describe it (optional)" maxlength="80" value="${esc(V.note ?? '')}">
+    <b>${income ? 'Received in' : 'Paid from'}</b>${pocketChips('pid', V.pid)}
+    <b>When</b><div class="chips"><button class="${V.date === today() ? 'on' : ''}" data-a="setDate" data-v="${today()}">Today</button><button class="${V.date === yesterday ? 'on' : ''}" data-a="setDate" data-v="${yesterday}">Yesterday</button></div>
+    <input id="date" aria-label="Date" type="date" max="${today()}" value="${esc(V.date)}">
+    ${V.rc ? '<div class="card"><img id="receipt" class="receipt" alt=""><button class="danger" data-a="dropReceipt">Remove photo</button></div>'
+      : '<div class="two"><button class="ghost" data-a="addReceipt" data-v="camera">Photo of receipt</button><button class="ghost" data-a="addReceipt" data-v="gallery">From gallery</button></div>'}
+    <button class="btn save" data-a="saveTx">Save</button>
     ${V.id ? `<button class="ghost" data-a="repeatTx">Repeat this today</button><button class="danger" data-a="deleteTx">${armed === 'tx' ? 'Tap again to delete' : 'Delete transaction'}</button>` : ''}`];
 };
+const top0 = () => setTimeout(() => { const m = document.querySelector('main'); if (m) m.scrollTop = 0; });
+ACTIONS.toDetails = () => { if (!Number(V.amt)) return toast('Enter an amount'); V.step = 2; top0(); };
+ACTIONS.toAmount = () => { V.step = 1; top0(); };
+ACTIONS.setDate = (v) => { V.date = v; };
 ACTIONS.pad = (k) => {
   const old = String(V.amt || '').replace(/\D/g, '');
   V.amt = (k === '⌫' ? old.slice(0, -1) : (old + k).replace(/^0+/, '')).slice(0, 10);
   const box = document.getElementById('amt'); if (box) box.value = V.amt;
 };
 const editTxBefore = ACTIONS.editTx;
-ACTIONS.editTx = (v) => { editTxBefore(v); V.rc = D.txs.find((x) => x.id === +v).rc || ''; };
+ACTIONS.editTx = (v) => { editTxBefore(v); V.step = 2; V.rc = D.txs.find((x) => x.id === +v).rc || ''; };
 const saveTxBefore = ACTIONS.saveTx;
 ACTIONS.saveTx = () => {
   const id = V.id, rc = V.rc || '', newest = D.seq;
@@ -148,7 +160,6 @@ SCREENS.home = () => {
   viewing = view;
   try {
     const amountText = D.hide ? '•••••' : view ? (total() / rateOf(view)).toLocaleString('en-US', { maximumFractionDigits: 2 }) : total().toLocaleString('en-US');
-    const list = V.curOpen ? `<div class="curlist">${['DA', ...CURRENCIES].map((c) => `<button class="${(view || 'DA') === c ? 'on' : ''}" data-a="view" data-v="${c}"><b>${c}</b><span>${CURNAME[c]}</span></button>`).join('')}</div>` : '';
     const asks = incoming().length, soon = isoDay(Date.now() + 3 * 864e5), due = D.debts.filter((d) => d.due && d.due <= soon).length;
     const goal = D.goals.filter((x) => x.have < x.need).sort((a, b) => b.have / b.need - a.have / a.need)[0];
     const alert = (screen, icon, text) => `<button class="row card goal alert" data-a="go" data-v="${screen}"><span class="ic">${svg(icon)}</span><b class="grow">${text}</b><b>›</b></button>`;
@@ -163,7 +174,7 @@ SCREENS.home = () => {
       recent: `<div class="row"><span class="section">RECENT TRANSACTIONS</span><button class="link" data-a="go" data-v="history">See all</button></div><div class="card">${D.txs.slice(0, 5).map(txRow).join('') || '<span class="muted">No activity yet.</span>'}</div>`
     };
     return ['My cash account', `<div class="total"><span class="tag">TOTAL BALANCE</span>
-        <div class="amt">${amountText} <button class="curbtn" aria-expanded="${!!V.curOpen}" data-a="curList"><em>${view ? SIGN[view] : 'DA'}</em><i>▾</i></button></div>${list}
+        <div class="amt">${amountText} <button class="curbtn" aria-expanded="${!!V.curOpen}" data-a="curList"><em>${view ? SIGN[view] : 'DA'}</em><i>▾</i></button></div>
         <span class="muted">Free to spend: ${money(total() - reserved())}</span></div>
       ${view ? `<span class="muted" style="text-align:center">1 ${view} = ${rateOf(view)} DA · ${official() ? 'Official rate' : 'Parallel market'}</span>` : ''}
       <div class="actions">${[['add', 'plus', 'Add money'], ['spend', 'out', 'Spend'], ['move', 'swap', 'Move']].map(([sc, i, l]) => `<button data-a="go" data-v="${sc}"><i>${svg(i)}</i>${l}</button>`).join('')}</div>
@@ -201,11 +212,20 @@ render = () => {
     const tab = (s, i, l) => `<button class="${current === s ? 'on' : ''}" data-a="go" data-v="${s}">${svg(i)}<span>${l}</span></button>`;
     nav.innerHTML = tab('home', 'home', 'Home') + tab('stats', 'chart', 'Insights') + `<button class="plus" aria-label="New transaction" data-a="go" data-v="spend">${svg('plus')}</button>` + tab('debts', 'user', 'Debts') + tab('tools', 'tools', 'Tools');
   }
-  if (V.screen === 'tx') showReceipt();
+  if (V.screen === 'tx') { showReceipt(); if (nav) nav.remove(); }
+  if (V.screen === 'home' && V.curOpen) document.getElementById('app').insertAdjacentHTML('beforeend', currencySheet());
   publishSession();
 };
+const currencySheet = () => {
+  const current = CURRENCIES.includes(D.view) && rateOf(D.view) ? D.view : 'DA';
+  return `<div class="modal" data-a="curList"><div class="dialog" role="dialog" aria-label="Choose a currency" data-a="stay"><b>Choose a currency</b>
+    ${['DA', ...CURRENCIES].map((c) => `<button class="${current === c ? 'on' : ''}" data-a="view" data-v="${c}"><b>${c}</b><span>${CURNAME[c]}</span></button>`).join('')}</div></div>`;
+};
+ACTIONS.stay = () => {};
 const backBefore3 = window.goBack;
 window.goBack = () => {
+  if (!locked && !stage && V.screen === 'home' && V.curOpen) { V.curOpen = false; render(); return true; }
+  if (!locked && !stage && V.screen === 'tx' && V.step === 2 && !V.id) { V.step = 1; render(); return true; }
   const parent = { count: 'tools', goals: 'tools', budgets: 'tools', recurring: 'tools', cats: 'tools', customize: 'home', tools: 'home' }[V.screen];
   if (!locked && !party && !stage && D.ready && parent) { go(parent); return true; }
   return backBefore3();
