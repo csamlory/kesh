@@ -13,7 +13,7 @@ const moonSvg = (level) => {
   const wave = (h) => `M0 ${y}q65 ${-h} 130 0t130 0t130 0t130 0V270H0Z`;
   return `<svg class="liq" viewBox="0 0 260 260" aria-hidden="true"><defs><clipPath id="moonclip"><circle cx="130" cy="130" r="118"/></clipPath>
     <linearGradient id="moonfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--acc2)"/><stop offset="1" style="stop-color:var(--acc)"/></linearGradient></defs>
-    <circle class="ring" cx="130" cy="130" r="127"/><circle class="disc" cx="130" cy="130" r="118"/>
+    <circle class="rim" cx="130" cy="130" r="127"/><circle class="disc" cx="130" cy="130" r="118"/>
     <g clip-path="url(#moonclip)"><g class="rise"><path class="wave back" d="${wave(-26)}"/><path class="wave" d="${wave(22)}" fill="url(#moonfill)"/></g></g></svg>`;
 };
 // The last seven days orbit the top of the moon: the more spent, the bigger the dot.
