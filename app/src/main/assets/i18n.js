@@ -1,5 +1,7 @@
 // Arabic: the screens are written in English, and their text is translated as it appears on the page.
-const LANG = localStorage.getItem('kesh.lang') === 'ar' ? 'ar' : 'en';
+const LANG = ['ar', 'fr', 'es', 'de', 'it', 'tr'].includes(localStorage.getItem('kesh.lang')) ? localStorage.getItem('kesh.lang') : 'en';
+// "Home" is both the first tab and the default pocket.
+let HOME_POCKET = 'البيت';
 const AR = {
 // navigation and headers
 'Home':'الرئيسية','Count':'العد','Debts':'الديون','Goals':'الأهداف','Insights':'الإحصاءات','Settings':'الإعدادات','Back':'رجوع','My cash account':'حسابي النقدي','Good morning':'صباح الخير','Good afternoon':'مساء الخير','Good evening':'مساء الخير','Your profile':'ملفك الشخصي','Hide or show amounts':'إخفاء أو إظهار المبالغ',
@@ -59,17 +61,18 @@ const PATTERNS = [
   [/^Shared loan with (.+)$/, 'قرض مشترك مع $1'], [/^(.+) debt\(s\) due soon or overdue$/, '$1 ديون قريبة أو متأخرة'], [/^(.+) loan request\(s\) for you$/, '$1 طلبات قرض لك'],
   [/^Shared loans with Kesh users \((.+) new\)$/, 'قروض مشتركة مع مستخدمي Kesh ($1 جديدة)'], [/^Every month on day (.+)$/, 'كل شهر يوم $1'], [/^next (.+)$/, 'القادم $1'],
   [/^(.+) result\(s\)$/, '$1 نتيجة'], [/^net (.+)$/, 'الصافي $1'], [/^(.+) transactions$/, '$1 عملية'], [/^Round (.+) of (.+)$/, 'الدور $1 من $2'], [/^Tap a name when they pay (.+)$/, 'اضغط على الاسم عندما يدفع $1'],
-  [/^(.+) more than recorded$/, 'أكثر من المسجل بـ $1'], [/^(.+) less than recorded$/, 'أقل من المسجل بـ $1'], [/^Update (.+) balance$/, (m) => 'تحديث رصيد ' + (m[1] === 'Home' ? 'البيت' : tr(m[1]))], [/^(.+) (\d+)%$/, (m) => `${tr(m[1])} ${m[2]}%`],
+  [/^(.+) more than recorded$/, 'أكثر من المسجل بـ $1'], [/^(.+) less than recorded$/, 'أقل من المسجل بـ $1'], [/^Update (.+) balance$/, (m) => 'تحديث رصيد ' + (m[1] === 'Home' ? HOME_POCKET : tr(m[1]))], [/^(.+) (\d+)%$/, (m) => `${tr(m[1])} ${m[2]}%`],
   [/^(.+) budget exceeded by (.+)$/, (m) => `تجاوزت ميزانية ${tr(m[1])} بـ ${tr(m[2])}`], [/^(.+): (.+) left this month$/, (m) => `${tr(m[1])}: باقي ${tr(m[2])} هذا الشهر`],
   [/^(.+) is waiting: not enough cash$/, '$1 ينتظر: لا يوجد مال كافٍ'], [/^(.+) recurring item\(s\) added$/, 'أضيفت $1 عمليات متكررة'], [/^Not enough cash in (.+)$/, (m) => 'لا يوجد مال كافٍ في ' + tr(m[1])],
   [/^Add (.+) to my pocket$/, 'أضف $1 إلى جيبي'], [/^Take (.+) from my pocket$/, 'اسحب $1 من جيبي'], [/^Activate (.+)$/, 'فعّل $1'], [/^Your username: (.+)$/, 'اسم المستخدم: $1'],
   [/^People can now send loans to (.+)$/, 'يمكن للناس الآن إرسال القروض إلى $1'], [/^No user called (.+)$/, 'لا يوجد مستخدم باسم $1'], [/^(.+) is taken\. Change your username\.$/, '$1 مستعمل، اختر اسماً آخر.'],
   [/^(.+) each$/, '$1 لكل شخص'], [/^Signed in as (.+)$/, 'مسجل باسم $1'], [/^Signed in with (.+)$/, (m) => 'الدخول عبر ' + tr(m[1])], [/^Email and password$/, 'البريد وكلمة السر'], [/^Last sync: (.+)$/, 'آخر مزامنة: $1'],
   [/^Update available · version (.+)$/, 'تحديث متوفر · النسخة $1'], [/^Check for updates · version (.+)$/, 'البحث عن تحديث · النسخة $1'], [/^Version (.+) is here$/, 'النسخة $1 وصلت'],
-  [/^You are on (.+)\. Your data stays on your phone\.$/, 'نسختك $1. بياناتك تبقى في هاتفك.'], [/^Kesh (.+) is ready to use\.$/, 'Kesh $1 جاهز.'], [/^Current balance: (.+)$/, 'رصيدك الحالي: $1'], [/^Your rate: 1 (.+) in DA$/, 'سعرك: 1 $1 بالدينار'], [/^Updated (.+)$/, (m) => 'آخر تحديث ' + tr(m[1])], [/^Money you hold in (.+)$/, 'ما تملكه بعملة $1']
+  [/^You are on (.+)\. Your data stays on your phone\.$/, 'نسختك $1. بياناتك تبقى في هاتفك.'], [/^Kesh (.+) is ready to use\.$/, 'Kesh $1 جاهز.'], [/^Current balance: (.+)$/, 'رصيدك الحالي: $1'], [/^Your rate: 1 (.+) in DA$/, 'سعرك: 1 $1 بالدينار'], [/^Updated (.+)$/, (m) => 'آخر تحديث ' + tr(m[1])], [/^Money you hold in (.+)$/, 'ما تملكه بعملة $1'],
+  [/^of (.+)$/, 'من $1'], [/^Day (.+)$/, 'يوم $1'], [/^Save as PDF \((.+)\)$/, 'حفظ PDF ($1)'], [/^Free until (.+)$/, 'مجاني حتى $1']
 ];
 function tr(text) {
-  if (LANG !== 'ar') return text;
+  if (LANG === 'en') return text;
   const s = String(text).replace(/\s+/g, ' ').trim();
   if (!s) return text;
   let out = AR[s];
@@ -82,20 +85,19 @@ function tr(text) {
       }
       if (out === undefined) out = s;
     }
-    out = out.replace(/(\d[\d,.]*|•+) ?DA\b/g, '$1 دج').replace(/^DA$/, 'دج')
-      .replace(/\b(\d{1,2} )?(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec)\b(?= \d|,|$| ·|:)/g, (m, d, month) => (d || '') + MONTHS[month])
-      .replace(/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b,?/, (m, day) => MONTHS[day] + '،').replace(/›/g, '‹');
+    if (LANG === 'ar') out = out.replace(/(\d[\d,.]*|•+) ?DA\b/g, '$1 دج').replace(/^DA$/, 'دج').replace(/›/g, '‹');
+    out = out.replace(/\b(\d{1,2} )?(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec)\b(?= \d|,|$| ·|:)/g, (m, d, month) => (d || '') + MONTHS[month])
+      .replace(/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b,?/, (m, day) => MONTHS[day] + (LANG === 'ar' ? '،' : ','));
   }
   return String(text).replace(String(text).trim(), () => out);
 }
-if (LANG === 'ar') {
-  document.documentElement.dir = 'rtl';
-  document.documentElement.lang = 'ar';
+if (LANG !== 'en') {
+  if (LANG === 'ar') document.documentElement.dir = 'rtl';
+  document.documentElement.lang = LANG;
   const node = (n) => {
     const parent = n.parentElement;
     if (!parent || parent.closest('textarea, script, style')) return;
-    // "Home" is both the first tab and the default pocket.
-    const next = n.nodeValue.trim() === 'Home' && !parent.closest('nav') ? 'البيت' : tr(n.nodeValue);
+    const next = n.nodeValue.trim() === 'Home' && !parent.closest('nav') ? HOME_POCKET : tr(n.nodeValue);
     // A left-to-right mark keeps the @ in front of usernames.
     const shown = /^\s*@/.test(next) ? '\u200E' + next.trim() : next;
     if (shown !== n.nodeValue) n.nodeValue = shown;

@@ -43,5 +43,24 @@ service cloud.firestore {
         && (resource.data.status == 'rejected'
           || (resource.data.status == 'pending' && request.auth.uid == resource.data.creator));
     }
+    // A pocket two people fill together. Only the two of them see it or move money in it.
+    match /pockets/{id} {
+      function named(name, uid) {
+        return get(/databases/$(database)/documents/usernames/$(name)).data.uid == uid;
+      }
+      allow read: if request.auth != null && request.auth.uid in resource.data.members;
+      allow create: if request.auth != null && request.resource.data.owner == request.auth.uid
+        && request.resource.data.members.size() == 2
+        && request.resource.data.members.hasAll([request.resource.data.owner, request.resource.data.guest])
+        && request.resource.data.owner != request.resource.data.guest
+        && named(request.resource.data.ownerName, request.resource.data.owner)
+        && named(request.resource.data.guestName, request.resource.data.guest)
+        && request.resource.data.balance == 0;
+      allow update: if request.auth != null && request.auth.uid in resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['balance', 'log', 'updated'])
+        && request.resource.data.balance is int && request.resource.data.balance >= 0;
+      allow delete: if request.auth != null && request.auth.uid in resource.data.members
+        && resource.data.balance == 0;
+    }
   }
 }

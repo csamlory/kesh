@@ -1,11 +1,12 @@
 // Kesh 0.1 alpha: foreign income, clients, subscriptions, habits, calendar, voice entry and shortcuts.
-const L = (en, ar) => { AR[en] = ar; return en; };
+const L = (en, ar) => { if (LANG === 'ar') AR[en] = ar; return en; };
 
 /* ---------- data: everything new lives in D.plus ---------- */
 const LISTS = {
   income: { cur: 's', v: 'n', rate: 'n', who: 's', at: 'n', tx: 'n' }, jobs: { who: 's', v: 'n', cur: 's', at: 'n' },
   subs: { name: 's', cur: 's', v: 'n', day: 'n', trial: 's' }, warranty: { name: 's', until: 's', rc: 's' },
   events: { name: 's', date: 's', v: 'n' }, shop: { name: 's', v: 'n', done: 'n' }, wish: { name: 's', v: 'n', at: 'n' },
+  trash: { title: 's', cat: 's', v: 'n', pid: 'n', at: 'n', note: 's', rc: 's', gone: 'n' }, wallets: { name: 's', cur: 's', v: 'n' },
   trip: { name: 's', v: 'n', at: 'n', tx: 'n' }, rateLog: { day: 's', cur: 's', r: 'n' }
 };
 function cleanPlus(p) {
@@ -20,6 +21,7 @@ function cleanPlus(p) {
   out.weeks = (Array.isArray(p.weeks) ? p.weeks : []).map(Number);
   ['weekStep', 'wage', 'round', 'roundGoal', 'stash', 'tripBudget'].forEach((k) => (out[k] = Number(p[k]) || 0));
   out.tripName = String(p.tripName || '');
+  out.order = String(p.order || '');
   out.evening = !!p.evening;
   out.checked = String(p.checked || '');
   return out;
@@ -322,7 +324,7 @@ ACTIONS.askNow = () => { const q = val('q').trim(); if (q) Object.assign(V, answ
 ACTIONS.listen = (v) => {
   if (!window.Android || !Android.listen) return toast('Voice entry needs the updated app');
   V.voice = v || 'tx';
-  Android.listen(LANG === 'ar' ? 'ar-DZ' : 'en-US');
+  Android.listen({ ar: 'ar-DZ', fr: 'fr-FR', es: 'es-ES', de: 'de-DE', it: 'it-IT', tr: 'tr-TR' }[LANG] || 'en-US');
 };
 const NUMBERS = {};
 [['واحد', 1], ['وحدة', 1], ['زوج', 2], ['اثنين', 2], ['ثلاثة', 3], ['ثلاث', 3], ['تلاتة', 3], ['أربعة', 4], ['اربعة', 4], ['أربع', 4], ['ربعة', 4], ['خمسة', 5], ['خمس', 5], ['ستة', 6], ['ست', 6], ['سبعة', 7], ['سبع', 7], ['ثمانية', 8], ['ثمان', 8], ['تمنية', 8], ['تسعة', 9], ['تسع', 9], ['عشرة', 10], ['عشر', 10],

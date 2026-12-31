@@ -39,6 +39,7 @@ public class MainActivity extends Activity {
     private static final int GOOGLE = 3;
     private static final int PICK = 4;
     private static final int VOICE = 5;
+    private static final int FOLDER = 6;
     static boolean visible;
     private WebView web;
     private String backup = "";
@@ -193,7 +194,7 @@ public class MainActivity extends Activity {
 
     private static String shortcut(Intent intent) {
         String wanted = intent.getStringExtra("screen");
-        return "add".equals(wanted) || "spend".equals(wanted) ? wanted : "";
+        return "add".equals(wanted) || "spend".equals(wanted) || "voice".equals(wanted) ? wanted : "";
     }
 
     @Override
@@ -324,6 +325,48 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void pickFolder() {
+            runOnUiThread(() -> {
+                try {
+                    startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), FOLDER);
+                } catch (android.content.ActivityNotFoundException ignored) {
+                    js("window.autoBackupDone && autoBackupDone(false)");
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public boolean hasFolder() {
+            return AutoBackup.folder(MainActivity.this) != null;
+        }
+
+        @JavascriptInterface
+        public void forgetFolder() {
+            runOnUiThread(() -> {
+                AutoBackup.forget(MainActivity.this);
+                js("window.render && render()");
+            });
+        }
+
+        @JavascriptInterface
+        public void writeBackup(String data, String name) {
+            new Thread(() -> {
+                boolean done = AutoBackup.write(MainActivity.this, data, name);
+                runOnUiThread(() -> js("window.autoBackupDone && autoBackupDone(" + done + ")"));
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void setTextZoom(int percent) {
+            runOnUiThread(() -> web.getSettings().setTextZoom(Math.max(100, Math.min(140, percent))));
+        }
+
+        @JavascriptInterface
+        public void setQuickNote(boolean on, String spend, String add) {
+            QuickNote.set(MainActivity.this, on, spend, add);
+        }
+
+        @JavascriptInterface
         public String takeScreen() {
             String wanted = screen;
             screen = "";
@@ -393,6 +436,13 @@ public class MainActivity extends Activity {
             }
             return;
         }
+        if (request == FOLDER) {
+            if (result == RESULT_OK && intent != null && intent.getData() != null) {
+                AutoBackup.remember(this, intent.getData());
+                js("window.folderChosen && folderChosen()");
+            }
+            return;
+        }
         if (request == VOICE) {
             java.util.ArrayList<String> heard = intent == null ? null : intent.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
             if (result == RESULT_OK && heard != null && !heard.isEmpty()) js("window.voiceResult && voiceResult(" + JSONObject.quote(heard.get(0)) + ")");
@@ -411,7 +461,7 @@ public class MainActivity extends Activity {
             try (InputStream in = getContentResolver().openInputStream(intent.getData())) {
                 ByteArrayOutputStream bytes = new ByteArrayOutputStream();
                 byte[] chunk = new byte[8192];
-                for (int n; (n = in.read(chunk)) > 0 && bytes.size() < 5_000_000; ) bytes.write(chunk, 0, n);
+                for (int n; (n = in.read(chunk)) > 0 && bytes.size() < 40_000_000; ) bytes.write(chunk, 0, n);
                 js("loadBackup(" + JSONObject.quote(new String(bytes.toByteArray(), StandardCharsets.UTF_8)) + ")");
             } catch (Exception e) {
                 js("loadBackup('')");
