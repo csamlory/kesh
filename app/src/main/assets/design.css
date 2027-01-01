@@ -214,3 +214,29 @@ nav .plus{touch-action:none}
 .sunx .centre small{opacity:.95}
 @keyframes sunrise{from{translate:0 120px}}
 @media (prefers-reduced-motion:reduce){.sun,.glassx .pc{animation:none}}
+
+/* year story, can I buy it, prices, garden */
+.nydoors{display:flex;justify-content:space-around;gap:4px}
+.nydoors .set{flex:1;min-width:0}.nydoors .set i{width:56px;height:56px}.nydoors .set svg{width:23px;height:23px}.nydoors .set b{font-size:11px;line-height:1.3}.nydoors .set small{display:none}
+.bigfield{font-size:34px;text-align:center}
+#verdict,#pricelist{display:flex;flex-direction:column;gap:12px;flex:none;text-align:center}
+.orb-v{width:170px;height:170px;border-radius:50%;margin:4px auto;display:grid;place-items:center;padding:20px;font-size:18px;color:#fff;background:radial-gradient(circle at 35% 30%,var(--acc2),var(--acc))}
+.orb-v.tight{background:radial-gradient(circle at 35% 30%,#FFC978,#D9822B)}
+.orb-v.dip,.orb-v.no{background:radial-gradient(circle at 35% 30%,#FF9DB0,#C8456B)}
+.price{text-align:start;width:100%;color:inherit;font:inherit;display:flex;flex-direction:column;gap:8px}
+.price .end{display:flex;flex-direction:column;align-items:flex-end}.price .up{color:#FF8FA3}.price .down{color:#6FD3A0}
+.months{text-align:center}.months button:disabled{opacity:.25}
+.garden{display:grid;grid-template-columns:repeat(6,1fr);gap:10px 6px;flex:none}
+.plot{display:flex;flex-direction:column;align-items:center;gap:2px}.plot small{font-size:10px;opacity:.5}
+.plot i{width:10px;height:10px;margin:13px;border-radius:50%;background:color-mix(in srgb,var(--text) 12%,transparent)}
+.plot.bud i{width:18px;height:18px;margin:9px;background:var(--acc2)}.plot.dry i{background:#C8456B}
+.bloom{width:36px;height:36px;stroke:none;animation:bloomin .5s ease both}.bloom circle{fill:var(--acc2)}.bloom .heart{fill:var(--acc)}
+.bloom.gold circle{fill:#FFD678}.bloom.gold .heart{fill:#E8912D}
+@keyframes bloomin{from{transform:scale(.3);opacity:0}}
+#app[data-screen=recap]>nav{display:none}
+.bars{display:flex;gap:5px;flex:none}.bars i{flex:1;height:4px;border-radius:4px;background:color-mix(in srgb,var(--text) 18%,transparent)}.bars i.on{background:var(--acc2)}
+.story{flex:none;width:min(100%,320px);aspect-ratio:1;margin:auto;border:0;border-radius:50%;padding:34px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;font:inherit;color:#fff;background:radial-gradient(circle at 35% 25%,#A98BFF,#4B22B8);animation:bloomin .45s ease both}
+.story.s1{background:radial-gradient(circle at 35% 25%,#FF9DC4,#9B2F78)}.story.s2{background:radial-gradient(circle at 35% 25%,#7CC8FF,#2B4FB0)}.story.s3{background:radial-gradient(circle at 35% 25%,#FFC08A,#A8446A)}
+.story b{font-size:32px;overflow-wrap:anywhere}.story small,.story em{opacity:.75;font-style:normal}
+#app[data-screen=recap] main>.muted{text-align:center}
+.months b{white-space:nowrap;overflow:visible;text-align:center}
