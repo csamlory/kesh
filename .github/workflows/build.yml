@@ -17,11 +17,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
-      - run: gradle :app:assembleDebug --no-daemon
+      - run: gradle :app:assembleRelease --no-daemon
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-      - run: cp app/build/outputs/apk/debug/app-debug.apk kesh.apk
+      - run: cp app/build/outputs/apk/release/app-release.apk kesh.apk
       - run: gh release create "v${GITHUB_RUN_NUMBER}" kesh.apk --title "Kesh $(cat VERSION)" --notes "$(git log -1 --pretty=%s)" --latest
         env:
           GH_TOKEN: ${{ github.token }}

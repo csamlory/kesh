@@ -3,17 +3,18 @@ const L = (en, ar) => { if (LANG === 'ar') AR[en] = ar; return en; };
 
 /* ---------- data: everything new lives in D.plus ---------- */
 const LISTS = {
-  income: { cur: 's', v: 'n', rate: 'n', who: 's', at: 'n', tx: 'n' }, jobs: { who: 's', v: 'n', cur: 's', at: 'n' },
-  subs: { name: 's', cur: 's', v: 'n', day: 'n', trial: 's' }, warranty: { name: 's', until: 's', rc: 's' },
-  events: { name: 's', date: 's', v: 'n' }, shop: { name: 's', v: 'n', done: 'n' }, wish: { name: 's', v: 'n', at: 'n' },
-  trash: { title: 's', cat: 's', v: 'n', pid: 'n', at: 'n', note: 's', rc: 's', gone: 'n' }, wallets: { name: 's', cur: 's', v: 'n' },
-  trip: { name: 's', v: 'n', at: 'n', tx: 'n' }, rateLog: { day: 's', cur: 's', r: 'n' }
+  income: { cur: 'c', v: 'n', rate: 'n', who: 's', at: 'n', tx: 'n' }, jobs: { who: 's', v: 'n', cur: 'c', at: 'n' },
+  subs: { name: 's', cur: 'c', v: 'n', day: 'n', trial: 'd' }, warranty: { name: 's', until: 'd', rc: 's' },
+  events: { name: 's', date: 'd', v: 'n' }, shop: { name: 's', v: 'n', done: 'n' }, wish: { name: 's', v: 'n', at: 'n' },
+  trash: { title: 's', cat: 's', v: 'n', pid: 'n', at: 'n', note: 's', rc: 's', gone: 'n' }, wallets: { name: 's', cur: 'c', v: 'n' },
+  trip: { name: 's', v: 'n', at: 'n', tx: 'n' }, rateLog: { day: 'd', cur: 'c', r: 'n' }
 };
+const asKind = (t, v) => (t === 'c' ? (/^[A-Z]{2,3}$/.test(v) ? v : 'EUR') : t === 'd' ? (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '') : v);
 function cleanPlus(p) {
   p = p && typeof p === 'object' ? p : {};
   const out = {};
   Object.entries(LISTS).forEach(([key, shape]) => (out[key] = (Array.isArray(p[key]) ? p[key] : []).map((x) =>
-    ({ id: Number(x.id) || 0, ...Object.fromEntries(Object.entries(shape).map(([f, t]) => [f, t === 'n' ? Number(x[f]) || 0 : String(x[f] ?? '')])) }))));
+    ({ id: Number(x.id) || 0, ...Object.fromEntries(Object.entries(shape).map(([f, t]) => [f, t === 'n' ? Number(x[f]) || 0 : asKind(t, String(x[f] ?? ''))])) }))));
   const map = (m, fn) => Object.fromEntries(Object.entries(m || {}).map(([k, v]) => [k, fn(v)]));
   out.target = map(p.target, (v) => Number(v) || 0);
   out.split = map(p.split, (v) => Math.max(0, Math.min(100, Number(v) || 0)));

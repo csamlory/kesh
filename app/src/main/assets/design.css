@@ -240,3 +240,4 @@ nav .plus{touch-action:none}
 .story b{font-size:32px;overflow-wrap:anywhere}.story small,.story em{opacity:.75;font-style:normal}
 #app[data-screen=recap] main>.muted{text-align:center}
 .months b{white-space:nowrap;overflow:visible;text-align:center}
+main,.dialog{overflow-wrap:anywhere}

@@ -33,4 +33,10 @@ android {
             keyAlias "kesh"
         }
     }
+    // The published app is a release build: not debuggable, signed with the same key, so it updates over older ones.
+    buildTypes {
+        release {
+            signingConfig signingConfigs.debug
+        }
+    }
 }

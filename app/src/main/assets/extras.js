@@ -6,7 +6,10 @@ let bioAsked = false, pendingImport = null, uploadTimer = null, busy = false;
 let auth = JSON.parse(localStorage.getItem(AUTH) || 'null');
 
 // Data from a file or the cloud is coerced to the expected types before use.
+const plain = (x) => (typeof x === 'string' ? x.replace(/[<>]/g, '') : Array.isArray(x) ? x.map(plain)
+  : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [plain(k), plain(v)])) : x);
 function clean(d) {
+  d = plain(d);
   const isoText = (x) => (/^\d{4}-\d{2}-\d{2}$/.test(x) ? x : '');
   const n = (x) => Number(x) || 0, s = (x) => String(x ?? '');
   const list = (a) => (Array.isArray(a) ? a : []);
@@ -22,7 +25,7 @@ function clean(d) {
   out.loanBook = Object.fromEntries(Object.entries(d.loanBook || {}).map(([k, v]) => [k, n(v)]));
   out.quick = list(d.quick).map((q) => ({ id: n(q.id), name: s(q.name), v: n(q.v), cat: s(q.cat), pid: n(q.pid) }));
   out.circles = list(d.circles).map((c) => ({ id: n(c.id), name: s(c.name), amount: n(c.amount), members: list(c.members).map(s), round: n(c.round) || 1, paid: list(c.paid).map(n) }));
-  out.fx = list(d.fx).map((x) => ({ id: n(x.id), cur: s(x.cur), v: n(x.v) }));
+  out.fx = list(d.fx).map((x) => ({ id: n(x.id), cur: /^[A-Z]{2,3}$/.test(x.cur) ? x.cur : 'EUR', v: n(x.v) }));
   out.rates = Object.fromEntries(Object.entries(d.rates || {}).map(([k, v]) => [k, n(v)]));
   out.remind = d.remind !== false;
   out.cats = list(d.cats).map((c) => ({ id: n(c.id), name: s(c.name), type: c.type === 'in' ? 'in' : 'out', icon: s(c.icon), color: s(c.color) }));
